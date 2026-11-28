@@ -1,0 +1,353 @@
+{
+  "description": "Vettori di test del protocollo Human-Origin, versione 0 (bozza). Generati da packages/core/scripts/generate-vectors.ts. I salt sono fissi e valgono solo per i test: in uso reale un salt deve essere casuale e usato una sola volta.",
+  "specVersion": "0.1",
+  "sections": {
+    "normalization": "§4",
+    "domainSeparation": "§5.3",
+    "commitments": "§6",
+    "jcs": "§7.2 (RFC 8785)",
+    "chain": "§7"
+  },
+  "normalization": [
+    {
+      "name": "testo semplice",
+      "input": "Nel mezzo del cammin di nostra vita",
+      "normalized": "Nel mezzo del cammin di nostra vita",
+      "normalizedUtf8Hex": "4e656c206d657a7a6f2064656c2063616d6d696e206469206e6f737472612076697461",
+      "textDigest": {
+        "sha256": "5c5a0ae0ea8c5ab6dacec1ebfce59ca2129fa52e9b391f2724e31d77c13bb565",
+        "sha3-256": "fb183d522a2aa7f52267bbd5a5199ff2cdac89fcd6229839cd47e98e711eda2a"
+      }
+    },
+    {
+      "name": "fine riga CRLF",
+      "input": "prima riga\r\nseconda riga\r\n",
+      "normalized": "prima riga\nseconda riga\n",
+      "normalizedUtf8Hex": "7072696d6120726967610a7365636f6e646120726967610a",
+      "textDigest": {
+        "sha256": "fd6967e88205d73ea7dbda4edf848256ac0b281f398b7e9bd152b5839aa9c13c",
+        "sha3-256": "43659e0a3b823e45ec99fddc7144c4a469068ee268051ba040b9745ab5cf3e1a"
+      }
+    },
+    {
+      "name": "fine riga CR",
+      "input": "prima riga\rseconda riga",
+      "normalized": "prima riga\nseconda riga",
+      "normalizedUtf8Hex": "7072696d6120726967610a7365636f6e64612072696761",
+      "textDigest": {
+        "sha256": "e9dbe5e9cb8ab7b45374aa6a8654b283579f33d5ad7373a3b7928433efafdac4",
+        "sha3-256": "eb9f82ca0f6676d5a9ff19a2968ec1bdaeb75542364359f1552b0bdd336ba79c"
+      }
+    },
+    {
+      "name": "fine righe miste",
+      "input": "a\r\nb\rc\nd",
+      "normalized": "a\nb\nc\nd",
+      "normalizedUtf8Hex": "610a620a630a64",
+      "textDigest": {
+        "sha256": "95fceaefafc2be301f2b77d1f8ca9cb344a2cc2ba0c37471dc91f8d85eead1dd",
+        "sha3-256": "a6be004d60329a3fe6024f85c63081e53e23c495dcc1e05ca29010c844269268"
+      }
+    },
+    {
+      "name": "BOM iniziale",
+      "input": "﻿testo con BOM",
+      "normalized": "testo con BOM",
+      "normalizedUtf8Hex": "746573746f20636f6e20424f4d",
+      "textDigest": {
+        "sha256": "9ac3d06691744c21d4565d87f05eb8e73b73c77d945ea7640b67341d8f037328",
+        "sha3-256": "fb2764b64ce345cba81e94b8f119f66f0b04ad9cf4862330c345f2c56302e8e2"
+      }
+    },
+    {
+      "name": "BOM non iniziale conservato",
+      "input": "a﻿b",
+      "normalized": "a﻿b",
+      "normalizedUtf8Hex": "61efbbbf62",
+      "textDigest": {
+        "sha256": "d7c099e05e56825b180757fe7274d5ab76db7152340d79f3b0042d93d13e01d1",
+        "sha3-256": "45ef6125d1b7ff2961243b1b8a5c6ed02a28935c8e251a27d10d30c721c7d9a6"
+      }
+    },
+    {
+      "name": "decomposto NFD in composto NFC",
+      "input": "perché città",
+      "normalized": "perché città",
+      "normalizedUtf8Hex": "7065726368c3a92063697474c3a0",
+      "textDigest": {
+        "sha256": "7419bbc7d2a9c9b3c80f7ef85d114ecca41fd19a1ccb84bdb54ce0fd4cbc2b8e",
+        "sha3-256": "f61f9b9a74e342044bfa2cf1a25811540ef8d6b51067d9b667022fa6ae8773bc"
+      }
+    },
+    {
+      "name": "spazi e tabulazioni conservati",
+      "input": "  rientro\tcon tab  \n",
+      "normalized": "  rientro\tcon tab  \n",
+      "normalizedUtf8Hex": "20207269656e74726f09636f6e2074616220200a",
+      "textDigest": {
+        "sha256": "49712f4ef97c79beba812c7bae31c2aba23ffb3a95ab36a87dbe39cc60b0dc3d",
+        "sha3-256": "fdd20f43521d00f876521e9e3ca7c9940c1feac8772ad366af53c8b4596eaaa2"
+      }
+    },
+    {
+      "name": "testo vuoto",
+      "input": "",
+      "normalized": "",
+      "normalizedUtf8Hex": "",
+      "textDigest": {
+        "sha256": "6a3d70e971cf3677f1cd1ea4f440275e2f0adaadd1d9ebeb244352903b2a38c8",
+        "sha3-256": "bea18c9b5413e8112e0c08782d12ebdafada5e09a5b07a3c127d320c90d77b91"
+      }
+    },
+    {
+      "name": "caratteri fuori dal piano base",
+      "input": "emoji 🖋️ e lettera gotica 𐌰",
+      "normalized": "emoji 🖋️ e lettera gotica 𐌰",
+      "normalizedUtf8Hex": "656d6f6a6920f09f968befb88f2065206c65747465726120676f7469636120f0908cb0",
+      "textDigest": {
+        "sha256": "0dbd56a87f78c68ecc56cba07f89d2eeb3d35b0064adf7d7e5dfed91c5a08bc1",
+        "sha3-256": "5b518b6144b93d4d1a7f58e2503c60638c3695559be8641dbe660c793406ac9f"
+      }
+    }
+  ],
+  "domainSeparation": [
+    {
+      "tag": "human-origin/v0/text",
+      "dataUtf8": "dati di prova",
+      "digest": {
+        "sha256": "dde8bbf84faddd4f81f882fce9c8a8effeae82d0f279ba7aeaf63c1f2f0decf4",
+        "sha3-256": "fa99bbad87b525bd386013a93c047fe60fb9aa7e53bd4c7d6798c4063724d737"
+      }
+    },
+    {
+      "tag": "human-origin/v0/commit",
+      "dataUtf8": "dati di prova",
+      "digest": {
+        "sha256": "fc3e0501f03d0b35869f91f5ecbf416c3415244ce45c8961fc82bd9915fc618a",
+        "sha3-256": "2937fca8c481e7ac346fe813f0d6e51a39d15cc0d987ff5355c669f28757a1a8"
+      }
+    },
+    {
+      "tag": "human-origin/v0/events",
+      "dataUtf8": "dati di prova",
+      "digest": {
+        "sha256": "2846feaa70552dcc27ad53564dd4d279ed9fa251465366daefb7a5b9fa473357",
+        "sha3-256": "d7e8bd0277741a518868708a2dc36b02b69a3dfa3d1c5312bdb991eef15eed72"
+      }
+    },
+    {
+      "tag": "human-origin/v0/link",
+      "dataUtf8": "dati di prova",
+      "digest": {
+        "sha256": "d47158273932a61974c42d8b6d7deb07bc87da25c5130344ff6c4dc4cd37da2a",
+        "sha3-256": "260fabc2566aea3681e7e2c448bc63e9a26f7de1459c11f73a4d8c9acffd600e"
+      }
+    }
+  ],
+  "commitments": [
+    {
+      "state": "Prima bozza.",
+      "saltHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "commitment": {
+        "sha256": "438b068965f60db943c4d746e2984c38ff800ece26320707197c07a8d179e859",
+        "sha3-256": "2add450a7caae4bd299ae8daa222b451be5a47f202a5773d00e295f2ece92e8b"
+      }
+    },
+    {
+      "state": "Prima bozza.",
+      "saltHex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+      "commitment": {
+        "sha256": "4a63bb11d2d6d1d671db41acc8ea57ca8b8fedf7d313f219b00bfae92f49c13a",
+        "sha3-256": "640046170b5f24418ac5894e6d9671e216017eb55b3e5876267fc0d562ab6be7"
+      }
+    },
+    {
+      "state": "Prima bozza.\r\n",
+      "saltHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "commitment": {
+        "sha256": "1278cca06d8856f114d4f73e9291996b12ccbdb54488f6fd0cc9f642ba8293aa",
+        "sha3-256": "564a0cf49ccd4be8ee927345329c6e43fcc994bf5b220a14ff3adab43c082192"
+      }
+    },
+    {
+      "state": "",
+      "saltHex": "02030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021",
+      "commitment": {
+        "sha256": "1813af82d7f2ce0ff172c6bdc30f008c30a014c484ccd4ce5c20e615ec25cdf8",
+        "sha3-256": "9c4c48d305c2b894acea5b9216d678a24844b55aa271f46c4b72f745cd261898"
+      }
+    }
+  ],
+  "jcs": [
+    {
+      "name": "ordinamento delle chiavi",
+      "value": {
+        "b": 1,
+        "a": 2,
+        "A": 3,
+        "€": 4,
+        "é": 5
+      },
+      "canonical": "{\"A\":3,\"a\":2,\"b\":1,\"é\":5,\"€\":4}"
+    },
+    {
+      "name": "oggetti annidati",
+      "value": {
+        "z": {
+          "y": [
+            3,
+            2,
+            1
+          ],
+          "x": null
+        },
+        "a": [
+          true,
+          false
+        ]
+      },
+      "canonical": "{\"a\":[true,false],\"z\":{\"x\":null,\"y\":[3,2,1]}}"
+    },
+    {
+      "name": "numeri",
+      "value": [
+        0,
+        0,
+        1,
+        -1,
+        0.1,
+        1e+21,
+        1e-7,
+        123456789.123,
+        9007199254740991
+      ],
+      "canonical": "[0,0,1,-1,0.1,1e+21,1e-7,123456789.123,9007199254740991]"
+    },
+    {
+      "name": "stringhe con escape",
+      "value": [
+        "virgolette \" e barra \\",
+        "a capo\n",
+        "controllo \u000f",
+        "€ e accenti àèì"
+      ],
+      "canonical": "[\"virgolette \\\" e barra \\\\\",\"a capo\\n\",\"controllo \\u000f\",\"€ e accenti àèì\"]"
+    }
+  ],
+  "chain": {
+    "steps": [
+      {
+        "state": "Il titolo",
+        "saltHex": "0a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+        "eventLogUtf8": "registro eventi di prova 0",
+        "eventsDigest": {
+          "sha256": "eb1ee48fa2af036dcb120135e40a163b058e4babb2f313afd166a27bee68f23a",
+          "sha3-256": "a2dc651c325e3b54d188529d523899c2a657398525e2c52afba67f5e889575ea"
+        },
+        "link": {
+          "seq": 0,
+          "prev": null,
+          "declaredTime": "2026-11-28T10:00:00Z",
+          "state": {
+            "sha256": "74a49f8fa48e08c3ed79e495216d4315157ac1d2736fff1293de1b07e548ff38",
+            "sha3-256": "604c7b63482133248e8de5a4f2d87dc8a1126251a69b12a7c9ba1f88397c610a"
+          },
+          "events": {
+            "sha256": "eb1ee48fa2af036dcb120135e40a163b058e4babb2f313afd166a27bee68f23a",
+            "sha3-256": "a2dc651c325e3b54d188529d523899c2a657398525e2c52afba67f5e889575ea"
+          },
+          "stats": {
+            "inserted": 10,
+            "deleted": 0,
+            "moved": 0,
+            "pasted": 0,
+            "activeSeconds": 60
+          }
+        },
+        "canonicalLink": "{\"declaredTime\":\"2026-11-28T10:00:00Z\",\"events\":{\"sha256\":\"eb1ee48fa2af036dcb120135e40a163b058e4babb2f313afd166a27bee68f23a\",\"sha3-256\":\"a2dc651c325e3b54d188529d523899c2a657398525e2c52afba67f5e889575ea\"},\"prev\":null,\"seq\":0,\"state\":{\"sha256\":\"74a49f8fa48e08c3ed79e495216d4315157ac1d2736fff1293de1b07e548ff38\",\"sha3-256\":\"604c7b63482133248e8de5a4f2d87dc8a1126251a69b12a7c9ba1f88397c610a\"},\"stats\":{\"activeSeconds\":60,\"deleted\":0,\"inserted\":10,\"moved\":0,\"pasted\":0}}",
+        "linkHash": {
+          "sha256": "5cf8ebc8bfc01d388e02128a9c1d6e66770e9610db471b8a05e117b6a75db2ea",
+          "sha3-256": "4dd10ce2684b151e2c5444d91a1b56d6fd321d39f9df3ab625dc1699c2b5c3a8"
+        }
+      },
+      {
+        "state": "Il titolo\n\nUna prima frase.",
+        "saltHex": "0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a",
+        "eventLogUtf8": "registro eventi di prova 1",
+        "eventsDigest": {
+          "sha256": "1cbe2ce71d861cd0988fcb6e3651d40f95f57496e96378917a3211efe7a8829d",
+          "sha3-256": "bf9cb8c66abb8ca19064c389f6778287b7d8e4d3fa8b24cd379d2caa35a2b46f"
+        },
+        "link": {
+          "seq": 1,
+          "prev": {
+            "sha256": "5cf8ebc8bfc01d388e02128a9c1d6e66770e9610db471b8a05e117b6a75db2ea",
+            "sha3-256": "4dd10ce2684b151e2c5444d91a1b56d6fd321d39f9df3ab625dc1699c2b5c3a8"
+          },
+          "declaredTime": "2026-11-28T11:00:00Z",
+          "state": {
+            "sha256": "60d58d034895f3d88316e46c7314dfc3d1df84dec055052167f4897083544af9",
+            "sha3-256": "79210db82dd4f359b745d49fa4f968653ca83218cd5cf539685f91c63048f5b7"
+          },
+          "events": {
+            "sha256": "1cbe2ce71d861cd0988fcb6e3651d40f95f57496e96378917a3211efe7a8829d",
+            "sha3-256": "bf9cb8c66abb8ca19064c389f6778287b7d8e4d3fa8b24cd379d2caa35a2b46f"
+          },
+          "stats": {
+            "inserted": 20,
+            "deleted": 2,
+            "moved": 0,
+            "pasted": 0,
+            "activeSeconds": 120
+          }
+        },
+        "canonicalLink": "{\"declaredTime\":\"2026-11-28T11:00:00Z\",\"events\":{\"sha256\":\"1cbe2ce71d861cd0988fcb6e3651d40f95f57496e96378917a3211efe7a8829d\",\"sha3-256\":\"bf9cb8c66abb8ca19064c389f6778287b7d8e4d3fa8b24cd379d2caa35a2b46f\"},\"prev\":{\"sha256\":\"5cf8ebc8bfc01d388e02128a9c1d6e66770e9610db471b8a05e117b6a75db2ea\",\"sha3-256\":\"4dd10ce2684b151e2c5444d91a1b56d6fd321d39f9df3ab625dc1699c2b5c3a8\"},\"seq\":1,\"state\":{\"sha256\":\"60d58d034895f3d88316e46c7314dfc3d1df84dec055052167f4897083544af9\",\"sha3-256\":\"79210db82dd4f359b745d49fa4f968653ca83218cd5cf539685f91c63048f5b7\"},\"stats\":{\"activeSeconds\":120,\"deleted\":2,\"inserted\":20,\"moved\":0,\"pasted\":0}}",
+        "linkHash": {
+          "sha256": "ebe8875283db6292da2be6b7db40b33fb47205a9d5da371fcb778c53796ac31d",
+          "sha3-256": "38cd6bd483ab86f5912f990989dc54ecaa3ae4dc526ada571d533d8d83ca1957"
+        }
+      },
+      {
+        "state": "Il titolo provvisorio\n\nUna prima frase, riscritta.\n\nUn secondo paragrafo.",
+        "saltHex": "0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b",
+        "eventLogUtf8": "registro eventi di prova 2",
+        "eventsDigest": {
+          "sha256": "7014bf09ed2ad5294f5ee0650ba3e136e8de6a7cd7cc8c0b57e4109e71064dc6",
+          "sha3-256": "13527c35a136568e1cb15706139209c66ab1f207dc234596d44113ff2a8761b5"
+        },
+        "link": {
+          "seq": 2,
+          "prev": {
+            "sha256": "ebe8875283db6292da2be6b7db40b33fb47205a9d5da371fcb778c53796ac31d",
+            "sha3-256": "38cd6bd483ab86f5912f990989dc54ecaa3ae4dc526ada571d533d8d83ca1957"
+          },
+          "declaredTime": "2026-11-28T12:00:00Z",
+          "state": {
+            "sha256": "1c64eb5133e4cfc055fffddc61e97d78daf568804dfaa8cffac4faf31968eff2",
+            "sha3-256": "2164fa8c9049546229eb8223dd7fb3c3c289e49519ae8a43014a9c5b6e6847e6"
+          },
+          "events": {
+            "sha256": "7014bf09ed2ad5294f5ee0650ba3e136e8de6a7cd7cc8c0b57e4109e71064dc6",
+            "sha3-256": "13527c35a136568e1cb15706139209c66ab1f207dc234596d44113ff2a8761b5"
+          },
+          "stats": {
+            "inserted": 30,
+            "deleted": 4,
+            "moved": 1,
+            "pasted": 0,
+            "activeSeconds": 180
+          }
+        },
+        "canonicalLink": "{\"declaredTime\":\"2026-11-28T12:00:00Z\",\"events\":{\"sha256\":\"7014bf09ed2ad5294f5ee0650ba3e136e8de6a7cd7cc8c0b57e4109e71064dc6\",\"sha3-256\":\"13527c35a136568e1cb15706139209c66ab1f207dc234596d44113ff2a8761b5\"},\"prev\":{\"sha256\":\"ebe8875283db6292da2be6b7db40b33fb47205a9d5da371fcb778c53796ac31d\",\"sha3-256\":\"38cd6bd483ab86f5912f990989dc54ecaa3ae4dc526ada571d533d8d83ca1957\"},\"seq\":2,\"state\":{\"sha256\":\"1c64eb5133e4cfc055fffddc61e97d78daf568804dfaa8cffac4faf31968eff2\",\"sha3-256\":\"2164fa8c9049546229eb8223dd7fb3c3c289e49519ae8a43014a9c5b6e6847e6\"},\"stats\":{\"activeSeconds\":180,\"deleted\":4,\"inserted\":30,\"moved\":1,\"pasted\":0}}",
+        "linkHash": {
+          "sha256": "64765ea397f93d98599abd43508d5a6a45648fd0e463af39ca9b64f2898f39c7",
+          "sha3-256": "bae44db1c63784d3a3bc0c25abc1e515678258af5a4a0390286344671e62de93"
+        }
+      }
+    ],
+    "head": {
+      "sha256": "64765ea397f93d98599abd43508d5a6a45648fd0e463af39ca9b64f2898f39c7",
+      "sha3-256": "bae44db1c63784d3a3bc0c25abc1e515678258af5a4a0390286344671e62de93"
+    }
+  }
+}
