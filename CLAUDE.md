@@ -10,10 +10,10 @@
 - `docs/threat-model.md` — minacce (T1–T22), difese e rischi accettati;
 - `spec/human-origin-spec.md` — specifica del protocollo (bozza 0.1): **fa fede su formati e algoritmi**; il codice deve seguirla, e ogni modifica di formato si fa prima nella specifica;
 - `spec/test-vectors/` — vettori di test generati dalla libreria di riferimento;
-- `packages/core/` — libreria di riferimento in TypeScript (normalizzazione, hash, impegni, JCS, catena di processo, chiavi, firme ibride, certificato e verifica; mancano ancoraggi, Profilo di Processo e testimoni);
+- `packages/core/` — libreria di riferimento in TypeScript (normalizzazione, hash, impegni, JCS, catena di processo, chiavi, firme ibride, certificato, ancoraggi OpenTimestamps e verifica; mancano RFC 3161, Profilo di Processo e testimoni);
 - `LICENSE` (Apache 2.0, codice) e `spec/LICENSE` (CC BY 4.0, specifica e documentazione).
 
-**Comandi di sviluppo** (dalla radice del repository): `npm install`, `npm test`; in `packages/core`, `npm run vectors` rigenera i vettori di test.
+**Comandi di sviluppo** (dalla radice del repository): `npm install`, `npm test`; in `packages/core`, `npm run vectors` rigenera i vettori di test. I test non usano la rete; per gli script che contattano i calendari OpenTimestamps o le API dei blocchi Bitcoin, in Node serve `NODE_USE_ENV_PROXY=1`.
 
 **Convenzioni:** identificatori del codice in inglese, commenti, messaggi e documentazione in italiano. Ogni funzione del protocollo indica la sezione della specifica che implementa. Se un test sui vettori fallisce, non si rigenerano i vettori finché la modifica non è stata motivata nella specifica.
 

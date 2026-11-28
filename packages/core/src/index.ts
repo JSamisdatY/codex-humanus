@@ -5,8 +5,8 @@
  * dipendono da servizi esterni: normalizzazione del testo (§4), hash con
  * separazione dei domini (§5), impegni con salt (§6), canonicalizzazione JCS
  * e catena di processo (§7), certificato (§12), chiavi e prove (§13) e
- * verifica (§14). Gli ancoraggi temporali (§8) e le controfirme dei testimoni
- * (§13.4) non sono ancora implementati.
+ * verifica (§14). Ancoraggi OpenTimestamps (§8). Le marche temporali RFC 3161 e le
+ * controfirme dei testimoni (§13.4) non sono ancora implementate.
  */
 
 export { normalizeText, normalizedTextBytes } from "./normalize.js";
@@ -96,3 +96,49 @@ export {
   type VerificationReport,
   type VerifyOptions,
 } from "./verify.js";
+export {
+  OTS_MAGIC,
+  OtsFormatError,
+  applyOp,
+  describeAttestation,
+  listAttestations,
+  mergeTimestamp,
+  parseDetachedTimestamp,
+  parseTimestampBytes,
+  serializeDetachedTimestamp,
+  serializeTimestampBytes,
+  type Attestation,
+  type DetachedTimestamp,
+  type FoundAttestation,
+  type Op,
+  type Timestamp,
+} from "./ots.js";
+export {
+  BLOCK_HEADER_LENGTH,
+  BLOCK_TIME_TOLERANCE_SECONDS,
+  parseBlockHeader,
+  type BlockHeader,
+  type BlockHeaderSource,
+} from "./bitcoin.js";
+export {
+  ANCHOR_METHODS,
+  DISTRIBUTION_WINDOW_SECONDS,
+  checkAnchorShape,
+  checkDistribution,
+  verifyAnchors,
+  verifyOpenTimestampsProof,
+  type Anchor,
+  type AnchorMethod,
+  type AnchorResult,
+  type DistributionResult,
+} from "./anchors.js";
+export {
+  DEFAULT_CALENDARS,
+  NONCE_LENGTH,
+  anchorFromTimestamp,
+  stampLink,
+  upgradeTimestamp,
+  type CalendarOptions,
+  type StampResult,
+  type UpgradeResult,
+} from "./ots-client.js";

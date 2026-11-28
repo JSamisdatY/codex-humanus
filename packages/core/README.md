@@ -19,8 +19,12 @@ Implementa le parti della [specifica](../../spec/human-origin-spec.md) che non d
 | `proof.ts` | §13.2 | Prove di firma ibride |
 | `certificate.ts` | §12 | Costruzione, controllo della forma ed emissione del certificato |
 | `verify.ts` | §14 | Verifica del certificato, con rapporto passo per passo |
+| `ots.ts` | §8.5 | Lettura e scrittura del formato delle prove OpenTimestamps |
+| `bitcoin.ts` | §8.5 | Intestazioni dei blocchi Bitcoin |
+| `anchors.ts` | §8, §14 | Verifica degli ancoraggi e regola di distribuzione nel tempo |
+| `ots-client.ts` | §8.5 | Invio ai calendari OpenTimestamps e completamento delle prove (unico modulo che usa la rete) |
 
-Non ancora implementati: ancoraggi temporali (§8), calcolo del Profilo di Processo (§9), controfirme dei testimoni (§13.4). Per questo un certificato emesso oggi non raggiunge ancora nessun livello verificato: senza ancoraggi manca un requisito anche di L0.
+Non ancora implementati: marche temporali RFC 3161, calcolo del Profilo di Processo (§9), controfirme dei testimoni (§13.4). Un certificato può quindi raggiungere al massimo il livello L2.
 
 ## Esempio
 
@@ -68,6 +72,27 @@ const report = verifyCertificate(certificate, { text: testoFinale, chain: chain.
 report.steps;          // esito di ogni passo: ok, failed, not-checked, not-supported
 report.verifiedLevel;  // il livello effettivamente verificato, o null
 ```
+
+Ancoraggio di un anello con OpenTimestamps:
+
+```ts
+import { anchorFromTimestamp, stampLink, upgradeTimestamp } from "@codex-humanus/core";
+
+// Durante la scrittura: ai calendari arriva solo un hash, mai il testo.
+const { file } = await stampLink(link);
+
+// Qualche ora dopo, quando la conferma è arrivata su Bitcoin:
+const { complete } = await upgradeTimestamp(file);
+if (complete) anchors.push(anchorFromTimestamp(link, file));
+```
+
+Per verificare gli ancoraggi bisogna fornire le intestazioni dei blocchi Bitcoin, prese da una fonte di cui ci si fida (un nodo proprio, o almeno due servizi indipendenti che concordano):
+
+```ts
+verifyCertificate(certificate, { text, chain, bitcoinHeaders: { 358391: "<80 byte in esadecimale>" } });
+```
+
+In Node, per passare da un proxy HTTP, `fetch` richiede la variabile d'ambiente `NODE_USE_ENV_PROXY=1` (Node 22.21 o successivo).
 
 Il rapporto descrive cosa è stato verificato e cosa no; non contiene mai giudizi sull'umanità dell'autore né punteggi.
 

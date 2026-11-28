@@ -10,6 +10,7 @@ import { signDocument, Cryptosuite, type Proof, type SignOptions } from "./proof
 import { hashLink, type Link } from "./chain.js";
 import { SALT_LENGTH } from "./commitment.js";
 import { isRfc3339Utc } from "./time.js";
+import { checkAnchorShape, type Anchor } from "./anchors.js";
 
 export const SPEC_VERSION = "0.1";
 export const CREDENTIALS_CONTEXT = "https://www.w3.org/ns/credentials/v2";
@@ -49,8 +50,8 @@ export interface ProcessInfo {
   chainLength: number;
   /** Salt dell'ultimo impegno, in multibase base64url (§7.5). */
   finalStateSalt?: string;
-  /** Ancoraggi temporali (§8.4). Non ancora implementati in questa versione. */
-  anchors: unknown[];
+  /** Ancoraggi temporali (§8.4). */
+  anchors: Anchor[];
 }
 
 /** Profilo di Processo aggregato (§9): solo numeri e date, mai dati grezzi. */
@@ -114,14 +115,18 @@ export interface CertificateInput {
  * Il salt finale va incluso solo se l'autore vuole che il legame tra testo e
  * catena sia verificabile pubblicamente (§7.5, §12.5).
  */
-export function describeProcess(links: readonly Link[], finalSalt?: Uint8Array): ProcessInfo {
+export function describeProcess(
+  links: readonly Link[],
+  finalSalt?: Uint8Array,
+  anchors: Anchor[] = [],
+): ProcessInfo {
   const last = links.at(-1);
   if (!last) throw new RangeError("describeProcess: la catena è vuota");
   return {
     chainHead: hashLink(last),
     chainLength: links.length,
     ...(finalSalt ? { finalStateSalt: toMultibase(finalSalt) } : {}),
-    anchors: [],
+    anchors,
   };
 }
 
@@ -283,7 +288,14 @@ export function checkCertificateShape(
         }
         if (!ok) error(`${p}.process.finalStateSalt`, "salt-invalid", `finalStateSalt deve essere di ${SALT_LENGTH} byte in multibase base64url`);
       }
-      if (!Array.isArray(proc.anchors)) error(`${p}.process.anchors`, "anchors-invalid", "anchors deve essere un elenco");
+      if (!Array.isArray(proc.anchors)) {
+        error(`${p}.process.anchors`, "anchors-invalid", "anchors deve essere un elenco");
+      } else {
+        proc.anchors.forEach((a, i) => {
+          const problem = checkAnchorShape(a);
+          if (problem) error(`${p}.process.anchors[${i}]`, "anchor-invalid", problem);
+        });
+      }
     }
 
     const profile = subject.profile;

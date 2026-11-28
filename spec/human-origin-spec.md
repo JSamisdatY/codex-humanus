@@ -234,16 +234,23 @@ L'ultimo anello di una catena DEVE avere come `state` un impegno sul testo final
 
 Si ancora l'**hash di un anello**. Grazie al campo `prev`, ancorare un anello prova l'esistenza di tutta la catena che lo precede.
 
-### 8.2 Frequenza
+### 8.2 Frequenza e distribuzione
 
-Per il livello L2 e superiori, il client DEVE ancorare la catena durante la scrittura: almeno un ancoraggio per ogni giorno di attività e DOVREBBE ancorarla ogni ora di attività. Gli ancoraggi DEVONO essere richiesti mentre si scrive, non ricostruiti alla fine.
+Per il livello L2 e superiori, il client DEVE ancorare la catena durante la scrittura e DOVREBBE ancorarla almeno ogni ora di attività. Gli ancoraggi DEVONO essere richiesti mentre si scrive, non ricostruiti alla fine.
+
+Un verificatore considera **ben distribuiti** gli ancoraggi di una catena se:
+
+1. per ogni **giorno di attività** D, cioè ogni data UTC in cui cade il `declaredTime` di almeno un anello, esiste un ancoraggio verificato su un anello con `seq` maggiore o uguale a quello dell'ultimo anello dichiarato in D, con data attestata anteriore all'inizio del giorno D più 48 ore;
+2. esiste un ancoraggio verificato sull'anello finale.
+
+Il margine di 48 ore assorbe i ritardi di conferma di Bitcoin e i cambi di fuso orario. La regola garantisce che le date dichiarate di ogni giorno di lavoro siano confermate, con lo scarto massimo di un giorno, da una prova indipendente.
 
 ### 8.3 Metodi
 
-| Identificatore | Metodo | Ruolo |
-|---|---|---|
-| `opentimestamps` | Prova OpenTimestamps ancorata su Bitcoin | Ancoraggio pubblico e decentralizzato |
-| `rfc3161` | Marca temporale RFC 3161, preferibilmente da un prestatore qualificato eIDAS | Ancoraggio con valore legale nell'UE |
+| Identificatore | Metodo | Ruolo | Stato in questa versione |
+|---|---|---|---|
+| `opentimestamps` | Prova OpenTimestamps ancorata su Bitcoin | Ancoraggio pubblico e decentralizzato | Definito (§8.5) |
+| `rfc3161` | Marca temporale RFC 3161, preferibilmente da un prestatore qualificato eIDAS | Ancoraggio con valore legale nell'UE | Da definire |
 
 Il certificato DEVE contenere almeno un ancoraggio `opentimestamps` per l'anello finale e DOVREBBE contenerne anche uno `rfc3161`.
 
@@ -254,15 +261,60 @@ Il certificato DEVE contenere almeno un ancoraggio `opentimestamps` per l'anello
   "seq": 42,
   "link": { "sha256": "...", "sha3-256": "..." },
   "method": "opentimestamps",
-  "hashAlgorithm": "sha256",
-  "proof": "<prova completa, codificata in base64>",
-  "attestedTime": "2026-11-28T16:00:00Z"
+  "proof": "u<prova completa in multibase base64url>"
 }
 ```
 
-Il campo `proof` DEVE contenere la **prova completa**: per OpenTimestamps il percorso fino all'attestazione nel blocco Bitcoin (non una prova "in attesa"), per RFC 3161 il token di marca temporale con la catena di certificati del prestatore. Il campo `attestedTime` è una comodità di lettura: il verificatore DEVE ricavare la data dalla prova.
+| Campo | Contenuto |
+|---|---|
+| `seq` | Numero dell'anello ancorato |
+| `link` | Digest multiplo dell'anello ancorato (§7.2) |
+| `method` | Metodo di ancoraggio (§8.3) |
+| `proof` | Prova completa, nel formato del metodo, codificata in multibase base64url (§12.3) |
 
-### 8.5 Privacy degli ancoraggi
+La data attestata NON compare come campo a sé: il verificatore DEVE ricavarla dalla prova.
+
+### 8.5 OpenTimestamps
+
+**Cosa si marca.** La sequenza di byte marcata è quella su cui si calcola l'hash dell'anello:
+
+```
+"human-origin/v0/link" || 0x00 || JCS(anello)
+```
+
+Per questo la prova OpenTimestamps ha come operazione iniziale SHA-256 e come impronta iniziale esattamente `link.sha256`. Il verificatore DEVE controllarlo.
+
+**Formato.** `proof` contiene un file di prova OpenTimestamps completo (*detached timestamp file*, versione 1 del formato): intestazione magica, versione, operazione iniziale, impronta iniziale, albero delle operazioni e delle attestazioni.
+
+**Operazioni ammesse:**
+
+| Operazione | Codice |
+|---|---|
+| `append` (aggiunge byte in coda) | `0xf0` |
+| `prepend` (aggiunge byte in testa) | `0xf1` |
+| `sha256` | `0x08` |
+| `ripemd160` | `0x03` |
+| `keccak256` | `0x67` |
+
+Una prova che contiene altre operazioni, in particolare `sha1` (vulnerabile alle collisioni), DEVE essere rifiutata per intero. Valgono i limiti del formato: argomenti e messaggi intermedi di al massimo 4096 byte, profondità dell'albero di al massimo 256 livelli.
+
+**Attestazioni:**
+
+| Attestazione | Trattamento |
+|---|---|
+| Blocco Bitcoin (altezza h) | Verificata: il messaggio a quel punto dell'albero, di 32 byte, DEVE coincidere con il campo *merkle root* dell'intestazione del blocco h, nell'ordine dei byte interno di Bitcoin |
+| In attesa (URL di un calendario) | Ignorata dalla verifica; serve solo per completare la prova |
+| Altre (per esempio Litecoin) | Ignorate |
+
+Una prova DEVE contenere almeno un'attestazione Bitcoin verificata. Se ne contiene più di una, vale quella con la data più antica.
+
+**Data attestata.** È il campo `time` dell'intestazione del blocco. La regola di consenso di Bitcoin ammette che sia avanti fino a 2 ore rispetto al momento reale: il verificatore DOVREBBE presentarla come "esisteva entro questa data, con una tolleranza di circa 2 ore".
+
+**Intestazioni dei blocchi.** Il verificatore DEVE procurarsi l'intestazione di 80 byte del blocco h da una fonte di cui si fida (un nodo Bitcoin proprio, un archivio delle intestazioni, oppure almeno due servizi indipendenti che concordano). Le intestazioni NON fanno parte del certificato.
+
+**Creazione.** Per non rivelare l'impronta dell'anello ai calendari, il client DEVE aggiungere un valore casuale di almeno 16 byte (`append`) e ricalcolare SHA-256 prima dell'invio, come fa il client di riferimento di OpenTimestamps. Il client DOVREBBE inviare l'impronta ad almeno due calendari indipendenti.
+
+### 8.6 Privacy degli ancoraggi
 
 Il client NON DEVE inviare ai servizi di ancoraggio altro che hash. OpenTimestamps aggrega gli hash ricevuti in alberi Merkle, così che sulla blockchain compaia solo una radice comune a molti utenti.
 
@@ -520,8 +572,8 @@ Un verificatore esegue i passi seguenti e produce un **rapporto**, non un verdet
 2. **Firme dell'autore:** `issuer.id` corrisponde alle chiavi incorporate ed entrambe le prove del §13.2 sono valide.
 3. **Testo (se fornito):** il testo viene normalizzato (§4) e il suo digest multiplo coincide con `work.text`.
 4. **Catena (L1+):** se l'autore fornisce la catena, ogni anello ha `seq` consecutivo, `prev` uguale all'hash dell'anello precedente, e l'hash dell'ultimo anello coincide con `chainHead`. L'impegno finale, ricalcolato con `finalStateSalt` e il testo, coincide con lo `state` dell'ultimo anello.
-5. **Ancoraggi:** ogni prova è completa e valida; per OpenTimestamps, la radice coincide con quella registrata nell'intestazione del blocco indicato; per RFC 3161, il token è valido rispetto alla catena di certificati del prestatore al momento della marcatura.
-6. **Distribuzione temporale (L2+):** gli ancoraggi rispettano il §8.2.
+5. **Ancoraggi:** ogni prova è completa e valida (§8.5), e l'anello finale (`seq` uguale a `chainLength − 1`, `link` uguale a `chainHead`) ha almeno un ancoraggio verificato. Una prova senza intestazione del blocco disponibile rende il passo `not-checked`; una prova non valida lo rende `failed`.
+6. **Distribuzione temporale (L2+):** con la catena a disposizione, il `link` di ogni ancoraggio coincide con l'hash dell'anello `seq`, e gli ancoraggi sono ben distribuiti (§8.2).
 7. **Testimoni (L3):** ogni controfirma è valida.
 8. **Livello verificato:** il livello più alto i cui requisiti (§11) sono tutti soddisfatti.
 
@@ -569,7 +621,7 @@ I vettori di test sono in `spec/test-vectors/`:
 
 Sono generati dall'implementazione di riferimento (`packages/core`, comando `npm run vectors`) e controllati dai suoi test. Gli hash SHA-256 e SHA3-256 dell'implementazione sono confrontati con un'implementazione indipendente. I salt e i semi delle chiavi dei vettori sono fissi e valgono **solo per i test**.
 
-Restano da produrre i vettori per ancoraggi e controfirme dei testimoni.
+Per gli ancoraggi, i test della libreria usano prove e intestazioni di blocco sintetiche (valide solo per i test) e una prova reale "in attesa" ottenuta dai calendari pubblici per l'ultimo anello di `v0-core.json`. Il lettore del formato OpenTimestamps è stato confrontato con le prove di esempio del client di riferimento e con le intestazioni reali dei blocchi Bitcoin. Restano da produrre un vettore di ancoraggio confermato su Bitcoin e i vettori delle controfirme dei testimoni.
 
 **Nessun valore degli esempi nel testo di questa bozza va usato come vettore di test.**
 
