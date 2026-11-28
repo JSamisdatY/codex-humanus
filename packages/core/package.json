@@ -21,7 +21,9 @@
     "vectors": "npm run build && node dist/scripts/generate-vectors.js"
   },
   "dependencies": {
-    "@noble/hashes": "2.0.1"
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
+    "@noble/post-quantum": "0.7.1"
   },
   "devDependencies": {
     "@types/node": "22.20.7",

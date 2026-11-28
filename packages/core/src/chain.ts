@@ -17,6 +17,7 @@ import {
 } from "./digest.js";
 import { commitState, generateSalt, verifyCommitment } from "./commitment.js";
 import { utf8 } from "./normalize.js";
+import { isRfc3339Utc } from "./time.js";
 
 /** Contatori aggregati di un anello (§7.1). */
 export interface LinkStats {
@@ -39,9 +40,6 @@ export interface Link {
 
 export const LINK_FIELDS = ["seq", "prev", "declaredTime", "state", "events", "stats"] as const;
 export const STATS_FIELDS = ["inserted", "deleted", "moved", "pasted", "activeSeconds"] as const;
-
-/** Data e ora RFC 3339 in UTC, con suffisso "Z" obbligatorio. */
-const RFC3339_UTC = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,9})?Z$/;
 
 /** Hash di un anello: digest multiplo della sua forma canonica JCS (§7.2). */
 export function hashLink(link: Link): MultiDigest {
@@ -98,7 +96,7 @@ export function checkLinkShape(value: unknown, index: number | null = null): Cha
     fail("prev-invalid", "prev deve essere un digest multiplo");
   }
 
-  if (typeof link.declaredTime !== "string" || !isRfc3339Utc(link.declaredTime)) {
+  if (!isRfc3339Utc(link.declaredTime)) {
     fail("time-invalid", "declaredTime deve essere una data RFC 3339 in UTC (suffisso Z)");
   }
   if (!isMultiDigest(link.state)) fail("state-invalid", "state deve essere un digest multiplo");
@@ -222,7 +220,7 @@ export interface AppendedLink {
 /**
  * Costruisce una catena di processo un anello alla volta, sul dispositivo
  * dell'autore. Gli stati e i salt restano in memoria del chiamante, che deve
- * conservarli localmente per un'eventuale rivelazione differita (§12.6).
+ * conservarli localmente per un'eventuale rivelazione differita (§12.7).
  */
 export class ChainBuilder {
   #links: Link[] = [];
@@ -275,13 +273,4 @@ export class ChainBuilder {
 
 function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
-function isRfc3339Utc(value: string): boolean {
-  const m = RFC3339_UTC.exec(value);
-  if (!m) return false;
-  const [, y, mo, d, h, mi, s] = m.map(Number) as [number, number, number, number, number, number, number];
-  if (mo < 1 || mo > 12 || h > 23 || mi > 59 || s > 59) return false;
-  const daysInMonth = new Date(Date.UTC(y, mo, 0)).getUTCDate();
-  return d >= 1 && d <= daysInMonth;
 }

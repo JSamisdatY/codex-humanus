@@ -10,7 +10,7 @@
 - `docs/threat-model.md` — minacce (T1–T22), difese e rischi accettati;
 - `spec/human-origin-spec.md` — specifica del protocollo (bozza 0.1): **fa fede su formati e algoritmi**; il codice deve seguirla, e ogni modifica di formato si fa prima nella specifica;
 - `spec/test-vectors/` — vettori di test generati dalla libreria di riferimento;
-- `packages/core/` — libreria di riferimento in TypeScript (normalizzazione, hash, impegni, JCS, catena di processo);
+- `packages/core/` — libreria di riferimento in TypeScript (normalizzazione, hash, impegni, JCS, catena di processo, chiavi, firme ibride, certificato e verifica; mancano ancoraggi, Profilo di Processo e testimoni);
 - `LICENSE` (Apache 2.0, codice) e `spec/LICENSE` (CC BY 4.0, specifica e documentazione).
 
 **Comandi di sviluppo** (dalla radice del repository): `npm install`, `npm test`; in `packages/core`, `npm run vectors` rigenera i vettori di test.

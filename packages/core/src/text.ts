@@ -1,4 +1,4 @@
-/** Hash del testo finale (specifica, §12.3). */
+/** Hash del testo finale (specifica, §12.4). */
 
 import { DomainTag, domainDigest, type MultiDigest } from "./digest.js";
 import { normalizedTextBytes } from "./normalize.js";

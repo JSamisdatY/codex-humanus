@@ -152,6 +152,8 @@ dove `etichetta_dominio` è una stringa ASCII della forma `human-origin/v0/<uso>
 | `human-origin/v0/commit` | Impegno su uno stato intermedio |
 | `human-origin/v0/events` | Riassunto degli eventi di un anello |
 | `human-origin/v0/link` | Anello della catena |
+| `human-origin/v0/key` | Identificativo delle chiavi dell'autore (§13.1) |
+| `human-origin/v0/proof` | Messaggio firmato dalle prove (§13.2) |
 
 > **Nota.** Il prefisso `v0` indica che i valori non sono ancora stabili. Diventerà `v1` con la prima versione stabile della specifica.
 
@@ -164,7 +166,7 @@ salt    = 32 byte casuali, generati con un generatore crittograficamente sicuro
 impegno = H("human-origin/v0/commit" || 0x00 || salt || stato_normalizzato)
 ```
 
-calcolato con entrambi gli algoritmi del §5.1. Il client DEVE conservare in locale il salt e lo stato di ogni impegno, se l'autore vuole poterli **rivelare** in seguito (§12.6). Un salt DEVE essere usato una sola volta.
+calcolato con entrambi gli algoritmi del §5.1. Il client DEVE conservare in locale il salt e lo stato di ogni impegno, se l'autore vuole poterli **rivelare** in seguito (§12.7). Un salt DEVE essere usato una sola volta.
 
 ## 7. Catena di processo
 
@@ -224,7 +226,7 @@ Il formato del registro locale degli eventi non fa parte della parte pubblica de
 
 ### 7.5 Anello finale
 
-L'ultimo anello di una catena DEVE avere come `state` un impegno sul testo finale. Il certificato contiene inoltre l'hash semplice del testo finale (§12.3) e il salt dell'ultimo impegno, così che il verificatore possa controllare il legame tra testo e catena.
+L'ultimo anello di una catena DEVE avere come `state` un impegno sul testo finale. Il certificato contiene inoltre l'hash semplice del testo finale (§12.4) e il salt dell'ultimo impegno, così che il verificatore possa controllare il legame tra testo e catena.
 
 ## 8. Ancoraggi temporali
 
@@ -368,8 +370,12 @@ Il certificato è una **W3C Verifiable Credential 2.0** serializzata in JSON. Il
   "type": ["VerifiableCredential", "HumanOriginCertificate"],
   "specVersion": "0.1",
   "issuer": {
-    "id": "urn:human-origin:key:<identificativo della chiave dell'autore>",
-    "name": "<nome o pseudonimo dell'autore>"
+    "id": "urn:human-origin:key:<identificativo delle chiavi, §13.1>",
+    "name": "<nome o pseudonimo dell'autore>",
+    "publicKeys": {
+      "ed25519": "u<chiave pubblica in base64url>",
+      "slh-dsa-sha2-128s": "u<chiave pubblica in base64url>"
+    }
   },
   "validFrom": "2026-11-28T18:00:00Z",
   "credentialSubject": {
@@ -383,7 +389,7 @@ Il certificato è una **W3C Verifiable Credential 2.0** serializzata in JSON. Il
     "process": {
       "chainHead": { "sha256": "...", "sha3-256": "..." },
       "chainLength": 412,
-      "finalStateSalt": "<base64>",
+      "finalStateSalt": "u<salt in base64url>",
       "anchors": [ { "...": "vedi §8.4" } ]
     },
     "profile": { "...": "vedi §9.2" },
@@ -396,64 +402,139 @@ Il certificato è una **W3C Verifiable Credential 2.0** serializzata in JSON. Il
 }
 ```
 
-### 12.3 Hash del testo finale
+### 12.3 Regole di forma
+
+Un certificato conforme a questa versione:
+
+- ha `@context` esattamente uguale a quello dell'esempio e `type` uguale a `["VerifiableCredential", "HumanOriginCertificate"]`;
+- ha `specVersion` uguale a `"0.1"`;
+- ha `validFrom` in formato RFC 3339, in UTC con suffisso `Z`;
+- ha in `issuer` i campi `id` e `publicKeys` (§13.1) e, facoltativo, `name`;
+- ha in `credentialSubject` i campi `work`, `process`, `profile`, `modes`, `tools`, `claimedLevel` e `declaration`;
+- in `work` può avere `title`, `language`, `isbn` (stringa o `null`), `text` (digest multiplo) e `length` (con `characters`, intero non negativo);
+- in `process` ha `chainHead` (digest multiplo), `chainLength` (intero positivo), `anchors` (elenco, anche vuoto in fase di bozza) e, facoltativo, `finalStateSalt`;
+- ha `modes` non vuoto e senza ripetizioni, con i valori del §10.1;
+- ha in ogni strumento di `tools` tutti e quattro i campi del §10.2;
+- ha `claimedLevel` tra `L0`, `L1`, `L2`, `L3`, e `declaration` non vuota.
+
+Tutti i valori binari (salt, chiavi, firme) sono codificati in **multibase base64url senza padding**: il carattere `u` seguito dalla codifica base64url (RFC 4648, §5). Un verificatore DEVE rifiutare codifiche non canoniche.
+
+Campi non previsti NON rendono il certificato non valido, ma il verificatore DEVE segnalarli come avviso: sono comunque coperti dalle firme.
+
+### 12.4 Hash del testo finale
 
 `work.text` è il digest multiplo del testo finale normalizzato, con etichetta `human-origin/v0/text`. A differenza degli stati intermedi, il testo finale è destinato alla pubblicazione e quindi non richiede salt.
 
-### 12.4 Testo non ancora pubblicato
+### 12.5 Testo non ancora pubblicato
 
 Se l'opera è inedita, l'autore PUÒ omettere `work.text` e pubblicare solo `chainHead` e gli ancoraggi; il collegamento con il testo si fa al momento della pubblicazione, rivelando il salt dell'ultimo impegno.
 
-### 12.5 Catena di custodia editoriale
+### 12.6 Catena di custodia editoriale
 
 Un editor, un traduttore o un editore PUÒ emettere un **certificato di revisione** che fa riferimento al certificato precedente (campo `previousCertificate`, con digest multiplo del certificato) e documenta le modifiche tra il testo dell'autore e la nuova versione. Il formato dettagliato è una questione aperta (§19).
 
-### 12.6 Rivelazione differita
+### 12.7 Rivelazione differita
 
 Per dimostrare a un perito che una bozza intermedia corrisponde a un anello, l'autore consegna lo stato, il salt e, se richiesto, il registro locale degli eventi. Il perito ricalcola l'impegno (§6) e l'hash degli eventi (§7.4) e li confronta con l'anello. La rivelazione NON modifica il certificato.
 
-### 12.7 Copia leggibile
+### 12.8 Copia leggibile
 
 Il client DOVREBBE produrre anche una copia del certificato in **PDF/A-3** (ISO 19005-3), leggibile da una persona, con il JSON del certificato incorporato come file allegato. In caso di discordanza, fa fede il JSON.
 
 ## 13. Firme
 
-### 13.1 Firme dell'autore
+### 13.1 Chiavi dell'autore
 
-Il certificato DEVE contenere due prove, calcolate sulla forma canonica JCS (RFC 8785) del certificato privo del campo `proof`:
+L'autore ha due coppie di chiavi:
 
-| Algoritmo | Riferimento | Ruolo |
+| Identificatore | Algoritmo | Riferimento | Chiave pubblica | Ruolo |
+|---|---|---|---|---|
+| `ed25519` | Ed25519 | RFC 8032 | 32 byte | Firma classica, compatta e diffusa |
+| `slh-dsa-sha2-128s` | SLH-DSA-SHA2-128s | FIPS 205 | 32 byte | Firma post-quantistica basata solo su funzioni di hash |
+
+Le chiavi pubbliche sono incorporate nel certificato in `issuer.publicKeys`, codificate in multibase base64url (§12.3).
+
+L'**identificativo delle chiavi** è:
+
+```
+keyId     = SHA-256("human-origin/v0/key" || 0x00 || JCS(publicKeys))   in esadecimale minuscolo
+issuer.id = "urn:human-origin:key:" || keyId
+```
+
+L'identificativo serve a riconoscere l'autore tra certificati diversi; la sicurezza delle firme non dipende da esso, perché le firme si verificano con le chiavi incorporate. Il verificatore DEVE ricalcolare `keyId` e rifiutare un certificato in cui non coincide.
+
+Le chiavi segrete NON DEVONO mai lasciare il dispositivo dell'autore.
+
+### 13.2 Prove
+
+Il campo `proof` è un elenco che DEVE contenere **esattamente una prova per ciascuna suite** della tabella seguente. **Entrambe** DEVONO essere valide: così un certificato resta sicuro finché almeno uno dei due algoritmi non è stato violato.
+
+| `cryptosuite` | Algoritmo | `verificationMethod` |
 |---|---|---|
-| **Ed25519** | RFC 8032 | Firma classica, compatta e diffusa |
-| **SLH-DSA** (SLH-DSA-SHA2-128s, da confermare) | FIPS 205 | Firma post-quantistica basata solo su funzioni di hash |
+| `human-origin-ed25519-jcs-v0` | Ed25519 | `issuer.id` seguito da `#ed25519` |
+| `human-origin-slh-dsa-sha2-128s-jcs-v0` | SLH-DSA-SHA2-128s | `issuer.id` seguito da `#slh-dsa-sha2-128s` |
 
-La prova Ed25519 DOVREBBE seguire la suite `eddsa-jcs-2022` di W3C Data Integrity, per compatibilità con l'ecosistema delle Verifiable Credentials. La rappresentazione della prova SLH-DSA è una questione aperta (§19).
+Ogni prova ha questa forma:
 
-### 13.2 Chiavi e identità
+```json
+{
+  "type": "DataIntegrityProof",
+  "cryptosuite": "human-origin-ed25519-jcs-v0",
+  "created": "2026-11-28T18:00:00Z",
+  "verificationMethod": "urn:human-origin:key:<keyId>#ed25519",
+  "proofPurpose": "assertionMethod",
+  "proofValue": "u<firma in base64url>"
+}
+```
 
-- La chiave pubblica dell'autore DEVE essere incorporata nel certificato, così che la verifica non dipenda da registri esterni.
+**Messaggio firmato.** Detti `documento` il certificato privo del campo `proof` e `configurazione` la prova priva del campo `proofValue`:
+
+```
+M = JCS({ "document": documento, "proof": configurazione })
+```
+
+- **Ed25519:** si firma `"human-origin/v0/proof" || 0x00 || M`.
+- **SLH-DSA:** si firma `M` con la variante "pura" di FIPS 205 e la stringa di contesto `"human-origin/v0/proof"`. Sono ammesse sia la variante con casualità aggiuntiva sia quella deterministica: si verificano allo stesso modo.
+
+Ogni prova copre così l'intero certificato e la propria configurazione, ma non le altre prove: le due prove sono indipendenti e si possono rinnovare separatamente.
+
+> **Nota.** La struttura riprende quella di W3C Data Integrity e della suite `eddsa-jcs-2022`, ma con nomi di suite propri: la compatibilità esatta con `eddsa-jcs-2022` e una suite standard per SLH-DSA sono questioni aperte (§19).
+
+### 13.3 Identità
+
 - L'autore PUÒ legare la propria chiave a un'identità forte (SPID, CIE, wallet europeo EUDI, firma qualificata eIDAS) tramite un'attestazione separata.
 - Sono ammessi gli pseudonimi. Un certificato pseudonimo DEVE essere presentato come tale.
 
-### 13.3 Controfirme dei testimoni (L3)
+### 13.4 Controfirme dei testimoni (L3)
 
 Un testimone firma il digest multiplo del certificato dell'autore, aggiungendo:
 - il proprio ruolo (`editor`, `publisher`, `institution`, `tutor`, `other`);
 - una dichiarazione su cosa ha osservato (per esempio "ho seguito le bozze dal marzo al settembre 2026");
-- le proprie firme, con le stesse regole del §13.1.
+- le proprie firme, con le stesse regole dei §13.1 e §13.2.
 
 ## 14. Procedura di verifica
 
 Un verificatore esegue i passi seguenti e produce un **rapporto**, non un verdetto.
 
 1. **Formato:** il certificato è JSON valido, conforme a questa specifica, con `specVersion` riconosciuta.
-2. **Firme dell'autore:** entrambe le prove del §13.1 sono valide sulla forma JCS del certificato.
+2. **Firme dell'autore:** `issuer.id` corrisponde alle chiavi incorporate ed entrambe le prove del §13.2 sono valide.
 3. **Testo (se fornito):** il testo viene normalizzato (§4) e il suo digest multiplo coincide con `work.text`.
 4. **Catena (L1+):** se l'autore fornisce la catena, ogni anello ha `seq` consecutivo, `prev` uguale all'hash dell'anello precedente, e l'hash dell'ultimo anello coincide con `chainHead`. L'impegno finale, ricalcolato con `finalStateSalt` e il testo, coincide con lo `state` dell'ultimo anello.
 5. **Ancoraggi:** ogni prova è completa e valida; per OpenTimestamps, la radice coincide con quella registrata nell'intestazione del blocco indicato; per RFC 3161, il token è valido rispetto alla catena di certificati del prestatore al momento della marcatura.
 6. **Distribuzione temporale (L2+):** gli ancoraggi rispettano il §8.2.
 7. **Testimoni (L3):** ogni controfirma è valida.
 8. **Livello verificato:** il livello più alto i cui requisiti (§11) sono tutti soddisfatti.
+
+Ogni passo ha uno di questi esiti:
+
+| Esito | Significato |
+|---|---|
+| `ok` | Controllo eseguito e superato |
+| `failed` | Controllo eseguito e non superato |
+| `not-checked` | Controllo non eseguito perché mancano i dati (per esempio il testo o la catena non sono stati forniti) |
+| `not-supported` | Controllo non eseguito perché il verificatore non lo implementa ancora |
+
+Un verificatore NON DEVE considerare soddisfatti i requisiti di un livello che dipendono da un passo con esito diverso da `ok`.
 
 Il rapporto DEVE mostrare: livello verificato, date provate dagli ancoraggi, Profilo di Processo, modalità e strumenti dichiarati, esito di ogni passo. Il rapporto NON DEVE contenere formule come "umano", "non umano", "probabilmente generato" o punteggi.
 
@@ -484,21 +565,22 @@ I vettori di test sono in `spec/test-vectors/`:
 | File | Copre |
 |---|---|
 | `v0-core.json` | Normalizzazione (§4), separazione dei domini (§5.3), impegni (§6), JCS (§7.2), catena di processo (§7) |
+| `v0-certificate.json` | Chiavi e identificativo (§13.1), certificato (§12), prove Ed25519 e SLH-DSA deterministiche (§13.2) |
 
-Sono generati dall'implementazione di riferimento (`packages/core`, comando `npm run vectors`) e controllati dai suoi test. Gli hash SHA-256 e SHA3-256 dell'implementazione sono confrontati con un'implementazione indipendente. I salt dei vettori sono fissi e valgono **solo per i test**.
+Sono generati dall'implementazione di riferimento (`packages/core`, comando `npm run vectors`) e controllati dai suoi test. Gli hash SHA-256 e SHA3-256 dell'implementazione sono confrontati con un'implementazione indipendente. I salt e i semi delle chiavi dei vettori sono fissi e valgono **solo per i test**.
 
-Restano da produrre i vettori per ancoraggi, certificato e firme.
+Restano da produrre i vettori per ancoraggi e controfirme dei testimoni.
 
 **Nessun valore degli esempi nel testo di questa bozza va usato come vettore di test.**
 
 ## 19. Questioni aperte
 
 1. **Contesto JSON-LD:** il contesto `credentials/v2` è un URL remoto; va incorporato, o fissato tramite hash con il meccanismo `relatedResource` / `digestSRI` di VC 2.0?
-2. **Firma post-quantistica:** quale parametrizzazione di SLH-DSA (dimensione della firma contro velocità) e come rappresentarla in una prova Data Integrity, in assenza di una suite standard?
+2. **Firme e suite standard:** la versione 0.1 usa suite proprie (§13.2). Va verificata la compatibilità con `eddsa-jcs-2022` sui vettori di test ufficiali W3C, e seguita l'eventuale standardizzazione di una suite Data Integrity per SLH-DSA. Va anche confermata la parametrizzazione SLH-DSA-SHA2-128s (firma di 7856 byte, firma lenta, verifica rapida) rispetto alle varianti "f" (firma più veloce ma di 17 088 byte).
 3. **Formati ricchi:** come normalizzare DOCX, ODT ed EPUB in modo stabile?
 4. **Registro locale degli eventi:** formato deterministico di riferimento (§7.4).
 5. **Metriche del Profilo di Processo:** quali sono informative e difficili da simulare? Serve una validazione sperimentale.
-6. **Certificati di revisione:** formato della catena di custodia editoriale (§12.5) e confronto tollerante tra versioni.
+6. **Certificati di revisione:** formato della catena di custodia editoriale (§12.6) e confronto tollerante tra versioni.
 7. **Identificatori delle chiavi:** schema `urn:human-origin:key:` o un metodo DID? I metodi DID rischiano di non durare 25 anni.
 8. **Successione e revoca delle chiavi** su orizzonti lunghi.
 9. **Certificazione retroattiva** di opere già scritte (cronologie Git o Google Docs): come livello separato?

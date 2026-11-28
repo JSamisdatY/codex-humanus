@@ -9,8 +9,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
+import { sha256 } from "@noble/hashes/sha2.js";
 import {
   canonicalize,
+  fromMultibase,
+  generateAuthorKeys,
+  issueCertificate,
+  keyIdFromPublicKeys,
+  proofMessage,
+  verifyCertificate,
+  type Certificate,
   commitState,
   domainDigest,
   eventsDigest,
@@ -68,4 +76,60 @@ test("vettori: catena di processo", () => {
   assert.deepEqual(report.head, vectors.chain.head);
   const last = vectors.chain.steps.at(-1);
   assert.ok(verifyFinalState(last.link, last.state, hexToBytes(last.saltHex)));
+});
+
+const certVectors = JSON.parse(
+  readFileSync(new URL("../../../../spec/test-vectors/v0-certificate.json", import.meta.url), "utf8"),
+);
+
+test("vettori: chiavi e identificativo", () => {
+  const keys = generateAuthorKeys({
+    ed25519: hexToBytes(certVectors.keys.ed25519SeedHex),
+    slhDsa: hexToBytes(certVectors.keys.slhDsaSeedHex),
+  });
+  assert.deepEqual(keys.publicKeys, certVectors.keys.publicKeys);
+  assert.equal(canonicalize(keys.publicKeys), certVectors.keys.canonicalPublicKeys);
+  assert.equal(keyIdFromPublicKeys(keys.publicKeys), certVectors.keys.keyId);
+  assert.equal(keys.issuerId, certVectors.keys.issuerId);
+});
+
+test("vettori: messaggi firmati e certificato", () => {
+  const { proof: proofs, ...document } = certVectors.certificate as Certificate;
+  for (const expected of certVectors.proofs) {
+    const proof = proofs.find((p) => p.cryptosuite === expected.cryptosuite)!;
+    const { proofValue, ...config } = proof;
+    const message = proofMessage(document, config);
+    assert.equal(message.length, expected.messageLength);
+    assert.equal(bytesToHex(sha256(message)), expected.messageSha256);
+    assert.equal(fromMultibase(proofValue).length, expected.signatureLength);
+  }
+  const report = verifyCertificate(certVectors.certificate, {
+    text: certVectors.finalText,
+    chain: certVectors.chain,
+  });
+  const { verifiedLevel, ...expectedSteps } = certVectors.expectedVerification.withTextAndChain;
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(report.steps).map(([k, v]) => [k, v.status])),
+    expectedSteps,
+  );
+  assert.equal(report.verifiedLevel, verifiedLevel);
+});
+
+test("vettori: la firma deterministica riproduce esattamente il certificato", () => {
+  const keys = generateAuthorKeys({
+    ed25519: hexToBytes(certVectors.keys.ed25519SeedHex),
+    slhDsa: hexToBytes(certVectors.keys.slhDsaSeedHex),
+  });
+  const { proof: _proof, issuer, ...rest } = certVectors.certificate as Certificate;
+  const subject = rest.credentialSubject;
+  const reissued = issueCertificate(
+    {
+      ...(issuer.name !== undefined ? { issuerName: issuer.name } : {}),
+      validFrom: rest.validFrom,
+      ...subject,
+    },
+    keys,
+    { created: certVectors.certificate.proof[0].created, deterministic: true },
+  );
+  assert.deepEqual(reissued, certVectors.certificate);
 });

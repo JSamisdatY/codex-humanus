@@ -2,7 +2,7 @@
 
 **Uno standard aperto per documentare e verificare, oggi e tra cinquant'anni, la genesi umana delle opere scritte.**
 
-> **Stato:** progetto in fase iniziale. Esistono la visione, l'analisi critica, il threat model, una prima bozza della specifica e le prime parti della libreria di riferimento (normalizzazione, hash, impegni, catena di processo). **Niente è ancora pronto per l'uso reale.**
+> **Stato:** progetto in fase iniziale. Esistono la visione, l'analisi critica, il threat model, una prima bozza della specifica e le prime parti della libreria di riferimento (normalizzazione, hash, impegni, catena di processo, certificato con firme ibride e verificatore). **Niente è ancora pronto per l'uso reale.**
 
 ---
 
