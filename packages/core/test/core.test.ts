@@ -233,3 +233,17 @@ test("ChainBuilder: senza salt esplicito ne genera uno nuovo per ogni anello", (
   assert.notDeepEqual(a.salt, b.salt);
   assert.ok(!digestEquals(a.link.state, b.link.state), "stesso stato, impegni diversi");
 });
+
+test("ChainBuilder: riprende una catena salvata e la prosegue", () => {
+  const { links } = buildChain(2);
+  const resumed = ChainBuilder.resume(clone(links));
+  assert.equal(resumed.length, 2);
+  resumed.append({ state: "stato 2", eventLog: enc.encode("eventi 2"), stats, declaredTime: "2026-11-28T12:00:00Z", salt: fixedSalt(2) });
+  assert.deepEqual(resumed.links, buildChain(3).links);
+  assert.throws(() => resumed.append({ state: "x", eventLog: new Uint8Array(), stats, declaredTime: "2026-11-28T11:00:00Z" }), RangeError);
+
+  const tampered = clone(links);
+  tampered[0]!.stats.inserted += 1;
+  assert.throws(() => ChainBuilder.resume(tampered), /catena non valida/);
+  assert.equal(ChainBuilder.resume([]).length, 0);
+});

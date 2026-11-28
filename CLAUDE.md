@@ -10,7 +10,9 @@
 - `docs/threat-model.md` — minacce (T1–T22), difese e rischi accettati;
 - `spec/human-origin-spec.md` — specifica del protocollo (bozza 0.1): **fa fede su formati e algoritmi**; il codice deve seguirla, e ogni modifica di formato si fa prima nella specifica;
 - `spec/test-vectors/` — vettori di test generati dalla libreria di riferimento;
-- `packages/core/` — libreria di riferimento in TypeScript (normalizzazione, hash, impegni, JCS, catena di processo, chiavi, firme ibride, certificato, ancoraggi OpenTimestamps e verifica; mancano RFC 3161, Profilo di Processo e testimoni);
+- `packages/core/` — libreria di riferimento in TypeScript (normalizzazione, hash, impegni, JCS, catena di processo, chiavi, firme ibride, certificato, ancoraggi OpenTimestamps, registro degli eventi, Profilo di Processo e verifica; mancano RFC 3161 e testimoni);
+- `packages/cli/` — strumento a riga di comando `codex-humanus` (snapshot, watch, stamp, upgrade, status, certify, verify);
+- `examples/` — esempi reali; le cartelle `.humanus` (bozze e segreti) non si pubblicano mai;
 - `LICENSE` (Apache 2.0, codice) e `spec/LICENSE` (CC BY 4.0, specifica e documentazione).
 
 **Comandi di sviluppo** (dalla radice del repository): `npm install`, `npm test`; in `packages/core`, `npm run vectors` rigenera i vettori di test. I test non usano la rete; per gli script che contattano i calendari OpenTimestamps o le API dei blocchi Bitcoin, in Node serve `NODE_USE_ENV_PROXY=1`.

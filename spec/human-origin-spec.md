@@ -222,7 +222,43 @@ Il client DOVREBBE chiudere un anello:
 
 ### 7.4 Registro locale degli eventi
 
-Il formato del registro locale degli eventi non fa parte della parte pubblica del protocollo, ma DEVE essere deterministico, perché il suo hash compare nell'anello e un perito deve poterlo ricalcolare in caso di rivelazione. Un formato di riferimento sarà definito in un documento separato.
+Il registro degli eventi di un anello resta sul dispositivo dell'autore. Il suo hash compare nell'anello (campo `events`), quindi il registro DEVE essere serializzato in modo deterministico: un perito deve poterne ricalcolare l'hash in caso di rivelazione (§12.7).
+
+**Formato di riferimento (v0).** Il registro è la codifica UTF-8 della forma JCS di:
+
+```json
+{
+  "format": "human-origin/events/v0",
+  "source": "<identificativo del client, per esempio codex-humanus-cli/0.1.0>",
+  "events": [ ... ]
+}
+```
+
+Tipi di evento:
+
+| `type` | Campi | Significato |
+|---|---|---|
+| `insert` | `t`, `pos`, `length`, `origin` | Inserimento di `length` caratteri alla posizione `pos`. `origin` è `typed`, `paste`, `dictation` oppure `other` |
+| `delete` | `t`, `pos`, `length` | Cancellazione di `length` caratteri dalla posizione `pos` |
+| `move` | `t`, `from`, `to`, `length` | Spostamento di un blocco di `length` caratteri |
+| `snapshot` | `t`, `inserted`, `deleted` | Evento sommario, per i client che osservano solo le versioni salvate di un file e non le singole modifiche: caratteri inseriti e cancellati rispetto allo stato precedente |
+
+- `t` è l'istante dell'evento in millisecondi dall'1/1/1970 UTC; gli eventi sono in ordine di `t` non decrescente.
+- Posizioni e lunghezze sono in **caratteri Unicode** (punti di codice) dello stato normalizzato (§4).
+- Il registro NON contiene il testo: il contenuto si ricava dagli stati, se l'autore li rivela.
+- Un client PUÒ aggiungere tipi di evento propri, con nome che inizia per `x-`.
+
+**Coerenza con i contatori.** I contatori `stats` dell'anello (§7.1) DEVONO corrispondere al registro:
+
+| Contatore | Calcolo |
+|---|---|
+| `inserted` | Somma di `length` degli `insert` più somma di `inserted` degli `snapshot` |
+| `deleted` | Somma di `length` dei `delete` più somma di `deleted` degli `snapshot` |
+| `moved` | Somma di `length` dei `move` |
+| `pasted` | Somma di `length` degli `insert` con `origin` uguale a `paste` |
+| `activeSeconds` | Somma, arrotondata per difetto al secondo, degli intervalli tra eventi consecutivi dell'anello che non superano 300 secondi. Con soli eventi `snapshot` vale 0, perché l'attività non è osservabile |
+
+> **Nota sulla privacy.** Gli istanti `t` sono dati comportamentali. Rivelare il registro a un perito è una scelta dell'autore, distinta dal rivelare gli stati; per molti scopi bastano gli stati.
 
 ### 7.5 Anello finale
 
@@ -326,19 +362,22 @@ Il Profilo di Processo è una **descrizione aggregata** del processo di scrittur
 
 ### 9.2 Metriche (provvisorie)
 
-| Metrica | Descrizione |
+Le metriche si calcolano dalla catena (contatori e date dichiarate degli anelli) e dal testo finale:
+
+| Metrica | Calcolo |
 |---|---|
-| `firstAnchoredTime` | Data del primo ancoraggio della catena |
-| `lastAnchoredTime` | Data dell'ultimo ancoraggio |
-| `activeHours` | Ore di attività totali, arrotondate all'ora |
-| `sessions` | Numero di sessioni di scrittura |
+| `observation` | `events` se il client ha registrato le singole modifiche, `snapshots` se ha osservato solo le versioni salvate (solo eventi `snapshot`, §7.4) |
 | `links` | Numero di anelli |
 | `anchors` | Numero di ancoraggi |
-| `charsInserted` / `charsDeleted` | Caratteri inseriti e cancellati in totale |
-| `ratioWrittenToFinal` | Caratteri scritti in totale diviso caratteri del testo finale |
-| `pastedShare` | Quota del testo finale proveniente da incollaggi, arrotondata al punto percentuale |
-| `nonLinearEdits` | Modifiche avvenute lontano dal punto di scrittura più recente |
-| `blockMoves` | Spostamenti di blocchi di testo |
+| `sessions` | 1 più il numero di intervalli superiori a 30 minuti tra i `declaredTime` di anelli consecutivi |
+| `activeHours` | Somma degli `activeSeconds` diviso 3600, arrotondata all'intero più vicino. Omessa con `observation` uguale a `snapshots` |
+| `charsInserted` / `charsDeleted` | Somma dei contatori `inserted` e `deleted` |
+| `ratioWrittenToFinal` | `charsInserted` diviso il numero di caratteri del testo finale normalizzato, arrotondato a due decimali; omessa se il testo finale è vuoto |
+| `pastedShare` | Quota dei caratteri inseriti tramite incollaggio (`pasted` diviso `inserted`), in punti percentuali interi. Omessa con `observation` uguale a `snapshots` |
+| `nonLinearEdits` | Modifiche avvenute lontano dal punto di scrittura più recente. Richiede gli eventi; metodo di calcolo da definire |
+| `blockMoves` | Spostamenti di blocchi di testo (numero di eventi `move`). Richiede gli eventi |
+
+Una metrica che il client non può osservare DEVE essere **omessa**, non impostata a zero: zero significherebbe "osservato e assente". Le date del primo e dell'ultimo ancoraggio non fanno parte del profilo: il verificatore le ricava dalle prove (§14).
 
 L'elenco è provvisorio: le metriche vanno validate sperimentalmente (§19).
 

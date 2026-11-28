@@ -227,6 +227,23 @@ export class ChainBuilder {
   #head: MultiDigest | null = null;
   #lastTime: number | null = null;
 
+  /**
+   * Riprende una catena salvata, dopo averla verificata. Lancia un errore se
+   * la catena non è valida.
+   */
+  static resume(links: readonly Link[]): ChainBuilder {
+    const builder = new ChainBuilder();
+    if (links.length === 0) return builder;
+    const report = verifyChain(links);
+    if (!report.valid) {
+      throw new TypeError(`resume: catena non valida (${report.issues.map((i) => i.message).join("; ")})`);
+    }
+    builder.#links = links.map((l) => structuredClone(l));
+    builder.#head = report.head;
+    builder.#lastTime = Math.max(...links.map((l) => Date.parse(l.declaredTime)));
+    return builder;
+  }
+
   get length(): number {
     return this.#links.length;
   }

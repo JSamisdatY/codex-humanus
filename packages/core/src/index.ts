@@ -142,3 +142,15 @@ export {
   type StampResult,
   type UpgradeResult,
 } from "./ots-client.js";
+export {
+  EVENT_LOG_FORMAT,
+  PAUSE_THRESHOLD_MS,
+  checkEventLog,
+  diffCounts,
+  serializeEventLog,
+  statsFromEvents,
+  type EditEvent,
+  type EventLog,
+  type InsertOrigin,
+} from "./events.js";
+export { SESSION_GAP_MS, computeProfile, type ProfileInput } from "./profile.js";
