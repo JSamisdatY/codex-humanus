@@ -177,13 +177,14 @@ test("verifica: opera inedita senza hash del testo, legame tramite il salt final
   assert.equal(report.steps.finalState.status, "ok");
 });
 
-test("verifica: gli ancoraggi presenti risultano non ancora supportati", () => {
+test("verifica: un ancoraggio RFC 3161 risulta non ancora supportato e non basta per L0", () => {
   const input = testCertificateInput();
-  input.process.anchors = [{ method: "opentimestamps" }];
+  input.process.anchors = [{ seq: 2, link: input.process.chainHead, method: "rfc3161", proof: "uAA" }];
   const withAnchor = issueCertificate(input, keys, { created: TEST_CREATED, deterministic: true });
   const report = verifyCertificate(withAnchor, { text: TEST_FINAL_TEXT, chain: links });
-  assert.equal(report.steps.anchors.status, "not-supported");
-  assert.equal(report.verifiedLevel, null, "un passo non supportato non soddisfa i requisiti");
+  assert.equal(report.anchors[0]!.status, "not-supported");
+  assert.equal(report.steps.anchors.status, "failed", "manca un ancoraggio OpenTimestamps dell'anello finale");
+  assert.equal(report.verifiedLevel, null);
 });
 
 test("verifica: la variante con casualità produce firme diverse ma valide", () => {

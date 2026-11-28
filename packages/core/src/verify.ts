@@ -13,6 +13,8 @@ import { decodePublicKeys, issuerIdFromPublicKeys } from "./keys.js";
 import { Cryptosuite, VERIFICATION_FRAGMENT, verifyProofSignature, type Proof } from "./proof.js";
 import { textDigest } from "./text.js";
 import { verifyChain, verifyFinalState, type Link } from "./chain.js";
+import { checkDistribution, verifyAnchors, type AnchorResult } from "./anchors.js";
+import type { BlockHeaderSource } from "./bitcoin.js";
 import {
   checkCertificateShape,
   type Certificate,
@@ -49,6 +51,8 @@ export interface VerificationReport {
   claimedLevel: Level | null;
   /** Il livello più alto i cui requisiti sono tutti soddisfatti, o null. */
   verifiedLevel: Level | null;
+  /** Esito di ogni ancoraggio, con le date attestate (§14: date provate dagli ancoraggi). */
+  anchors: AnchorResult[];
   /** Requisiti non soddisfatti per raggiungere il livello dichiarato. */
   unmetForClaimedLevel: string[];
   /**
@@ -74,6 +78,11 @@ export interface VerifyOptions {
   text?: string;
   /** La catena di processo, se l'autore l'ha rivelata. */
   chain?: readonly unknown[];
+  /**
+   * Intestazioni dei blocchi Bitcoin per altezza, da una fonte di cui chi
+   * verifica si fida (§8.5). Senza intestazioni gli ancoraggi non sono verificabili.
+   */
+  bitcoinHeaders?: BlockHeaderSource;
 }
 
 const step = (status: StepStatus, note: string, issues: CertificateIssue[] = []): StepResult => ({
@@ -154,20 +163,59 @@ export function verifyCertificate(value: unknown, options: VerifyOptions = {}): 
         ]);
   }
 
-  // 5-7. Ancoraggi, distribuzione temporale, testimoni
+  // 5. Ancoraggi
   const anchors = cert?.credentialSubject.process.anchors ?? [];
+  const anchorResults = cert ? verifyAnchors(anchors, options.bitcoinHeaders ?? {}) : [];
+  const anchorIssues: CertificateIssue[] = anchorResults
+    .filter((r) => r.status !== "ok")
+    .map((r) => ({
+      severity: r.status === "failed" ? "error" : "warning",
+      path: `credentialSubject.process.anchors[${r.index}]`,
+      code: `anchor-${r.status}`,
+      message: r.note,
+    }));
   if (!cert) {
     steps.anchors = step("not-checked", "formato non valido");
-    steps.anchorDistribution = step("not-checked", "formato non valido");
   } else if (anchors.length === 0) {
     steps.anchors = step("failed", "il certificato non contiene ancoraggi temporali (§8.3)", [
       issue("credentialSubject.process.anchors", "anchors-missing", "nessun ancoraggio"),
     ]);
-    steps.anchorDistribution = step("not-checked", "nessun ancoraggio da esaminare");
+  } else if (anchorResults.some((r) => r.status === "failed")) {
+    steps.anchors = step("failed", "una o più prove di ancoraggio non sono valide", anchorIssues);
   } else {
-    steps.anchors = step("not-supported", "questa versione del verificatore non controlla ancora gli ancoraggi");
-    steps.anchorDistribution = step("not-supported", "questa versione del verificatore non controlla ancora gli ancoraggi");
+    const { chainHead, chainLength } = cert.credentialSubject.process;
+    const finals = anchorResults.filter(
+      (r) => r.seq === chainLength - 1 && r.method === "opentimestamps" && digestEquals(anchors[r.index]!.link, chainHead),
+    );
+    if (finals.some((r) => r.status === "ok")) {
+      steps.anchors = step("ok", "le prove di ancoraggio sono valide e l'anello finale è ancorato", anchorIssues);
+    } else if (finals.some((r) => r.status === "not-checked")) {
+      steps.anchors = step("not-checked", "servono le intestazioni dei blocchi Bitcoin per verificare l'ancoraggio finale", anchorIssues);
+    } else {
+      steps.anchors = step("failed", "manca un ancoraggio OpenTimestamps dell'anello finale (§8.3)", [
+        ...anchorIssues,
+        issue("credentialSubject.process.anchors", "final-anchor-missing", "anello finale non ancorato"),
+      ]);
+    }
   }
+
+  // 6. Distribuzione temporale
+  if (steps.anchors.status !== "ok") {
+    steps.anchorDistribution = step("not-checked", "servono ancoraggi verificati");
+  } else if (!lastLink || !options.chain) {
+    steps.anchorDistribution = step("not-checked", "serve la catena di processo verificata");
+  } else {
+    const result = checkDistribution(options.chain as Link[], anchors, anchorResults);
+    const issues: CertificateIssue[] = [
+      ...result.problems.map((m) => issue("credentialSubject.process.anchors", "distribution", m)),
+      ...result.warnings.map((m) => ({ severity: "warning" as const, path: "chain", code: "declared-time-after-anchor", message: m })),
+    ];
+    steps.anchorDistribution = result.ok
+      ? step("ok", `ogni giorno di attività (${result.days.length}) è coperto da un ancoraggio entro 48 ore`, issues)
+      : step("failed", "gli ancoraggi non coprono tutti i giorni di attività (§8.2)", issues);
+  }
+
+  // 7. Testimoni
   steps.witnesses = step("not-supported", "questa versione del verificatore non gestisce ancora le controfirme (§13.4)");
 
   // 8. Livello verificato
@@ -193,6 +241,7 @@ export function verifyCertificate(value: unknown, options: VerifyOptions = {}): 
     claimedLevel,
     verifiedLevel,
     unmetForClaimedLevel,
+    anchors: anchorResults,
     identity: "not-verified",
     declared: {
       issuerId: typeof issuer.id === "string" ? issuer.id : null,
