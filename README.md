@@ -2,7 +2,7 @@
 
 **Uno standard aperto per documentare e verificare, oggi e tra cinquant'anni, la genesi umana delle opere scritte.**
 
-> **Stato:** progetto in fase iniziale. Esistono la visione, l'analisi critica, il threat model, una prima bozza della specifica e le prime parti della libreria di riferimento (normalizzazione, hash, impegni, catena di processo, certificato con firme ibride, ancoraggi OpenTimestamps e verificatore). **Niente è ancora pronto per l'uso reale.**
+> **Stato:** progetto in fase iniziale. Esistono la visione, l'analisi critica, il threat model, una prima bozza della specifica e le prime parti della libreria di riferimento (normalizzazione, hash, impegni, catena di processo, certificato con firme ibride, ancoraggi OpenTimestamps e verificatore) e uno strumento a riga di comando che permette di provare il flusso completo. **Niente è ancora pronto per l'uso reale.**
 
 ---
 
@@ -54,6 +54,28 @@ L'uso di strumenti di supporto (correttori, ricerca, traduzione di una citazione
 | [`spec/human-origin-spec.md`](spec/human-origin-spec.md) | Bozza della specifica del protocollo (versione 0.1) |
 | [`spec/test-vectors/`](spec/test-vectors/) | Vettori di test per verificare qualsiasi implementazione |
 | [`packages/core/`](packages/core/) | Libreria di riferimento in TypeScript |
+| [`packages/cli/`](packages/cli/) | Strumento a riga di comando `codex-humanus` |
+| [`examples/`](examples/) | Esempi reali |
+
+## Provarlo
+
+Serve Node.js 22 o successivo. Dalla cartella del repository:
+
+```bash
+npm install
+```
+
+```bash
+npm run build
+```
+
+Poi, su un tuo file di testo:
+
+```bash
+node packages/cli/dist/src/main.js watch saggio.md
+```
+
+Le istruzioni complete sono nel [README dello strumento](packages/cli/README.md). È una bozza: non usarla ancora per opere che vuoi certificare davvero.
 
 ## Tabella di marcia
 
