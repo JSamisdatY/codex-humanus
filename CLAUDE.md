@@ -4,6 +4,13 @@
 > Ogni decisione tecnica deve essere coerente con la visione qui descritta.
 > L'analisi critica completa (attacchi, alternative, longevità, aspetti legali) è in `docs/analisi-critica.md`.
 
+**Struttura del repository:**
+- `README.md` — presentazione pubblica del progetto;
+- `docs/analisi-critica.md` — revisione critica da cui derivano le decisioni;
+- `docs/threat-model.md` — minacce (T1–T22), difese e rischi accettati;
+- `spec/human-origin-spec.md` — specifica del protocollo (bozza 0.1): **fa fede su formati e algoritmi**; il codice deve seguirla, e ogni modifica di formato si fa prima nella specifica;
+- `LICENSE` (Apache 2.0, codice) e `spec/LICENSE` (CC BY 4.0, specifica e documentazione).
+
 ## Obiettivo
 
 Certificare la genesi umana delle opere intellettuali e creative nel presente (post-2022) per preservare un archivio storico verificabile per le generazioni future.
