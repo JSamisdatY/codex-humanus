@@ -1,0 +1,47 @@
+{
+  "links": [
+    {
+      "seq": 0,
+      "prev": null,
+      "declaredTime": "2026-11-28T15:04:33.781Z",
+      "state": {
+        "sha256": "032cb49d0430ce7c0f1ad8329568707ee1f19128ee17b976c84e1d057ff77b5a",
+        "sha3-256": "f74f70f7eff2359e555799af0665cc26f77e074fd4377cfb22ccff22f90a667b"
+      },
+      "events": {
+        "sha256": "2a781ea6506d3296d4209f4df96ff1fa43937b7845663c6fbd3d5468e3b9e36e",
+        "sha3-256": "f4d6317d1dd19dc545a0666ac1d37c4f884bd8776f1e88b2f0a76b57c921ab8d"
+      },
+      "stats": {
+        "inserted": 37,
+        "deleted": 0,
+        "moved": 0,
+        "pasted": 0,
+        "activeSeconds": 0
+      }
+    },
+    {
+      "seq": 1,
+      "prev": {
+        "sha256": "46e0a71f00384e664399409f2403b57850ba74d5075e1f13e6eb6a330a20ae31",
+        "sha3-256": "f54763da7ec3a04c82a677c8f2a564f61f054a2a2b2b52f8502804475b8871fb"
+      },
+      "declaredTime": "2026-11-28T15:04:33.882Z",
+      "state": {
+        "sha256": "15a1a421ef7ce9c1d63cea3bcc91e9f946ab28e6e5f9ddc1d522d1e6749fc33e",
+        "sha3-256": "ab93a536c2d241965eda23ad6161d8d48d14995cfe41cb47202c5efbb5f7c0fd"
+      },
+      "events": {
+        "sha256": "8c238ef3e42fe7c59b47fe8ac7dc9d19acba2ce50a24d2d7e22ac1968af7136c",
+        "sha3-256": "e6fd5a74ac763488d97eaa3aa9198b0570362e6abe44f06008a7434329d473bf"
+      },
+      "stats": {
+        "inserted": 62,
+        "deleted": 0,
+        "moved": 0,
+        "pasted": 0,
+        "activeSeconds": 0
+      }
+    }
+  ]
+}

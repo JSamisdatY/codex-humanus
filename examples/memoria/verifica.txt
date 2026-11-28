@@ -1,0 +1,46 @@
+Rapporto di verifica Human-Origin
+
+Autore (dichiarato): Esempio tecnico (Codex Humanus)
+Identificativo delle chiavi: urn:human-origin:key:f6424f48c3bc71d22f9f1bb1f3eacc1f38fc92ff6c916d5bac3221bd8837edf3
+Identità: non verificata. Il certificato dimostra il possesso delle chiavi, non chi le possiede.
+Emesso il: 2026-11-28T17:57:12.209Z
+
+Controlli:
+  [ok] Formato del certificato: superato
+       il certificato rispetta la forma prevista dalla specifica
+  [ok] Firme dell'autore (Ed25519 e SLH-DSA): superato
+       entrambe le firme (Ed25519 e SLH-DSA) sono valide e corrispondono alle chiavi incorporate
+  [ok] Corrispondenza con il testo: superato
+       il testo fornito corrisponde all'hash registrato nel certificato
+  [ok] Catena di processo: superato
+       la catena è coerente e corrisponde al certificato
+  [ok] Legame tra catena e testo: superato
+       l'ultimo anello della catena impegna esattamente il testo fornito
+  [ok] Ancoraggi temporali: superato
+       le prove di ancoraggio sono valide e l'anello finale è ancorato
+  [ok] Distribuzione nel tempo: superato
+       ogni giorno di attività (1) è coperto da un ancoraggio entro 48 ore
+  [..] Controfirme dei testimoni: non ancora supportato
+       questa versione del verificatore non gestisce ancora le controfirme (§13.4)
+
+Livello dichiarato: L2
+Livello verificato: L2
+
+Date provate dagli ancoraggi (tolleranza di circa 2 ore):
+  - versione 1: esisteva entro il 2026-11-28T17:18:41.000Z (blocco Bitcoin 977958)
+
+Dichiarato dall'autore:
+  Profilo di Processo:
+    observation: snapshots
+    links: 2
+    anchors: 1
+    sessions: 1
+    charsInserted: 99
+    charsDeleted: 0
+    ratioWrittenToFinal: 1
+  Modalità di scrittura: mixed
+  Strumento: assistente di sviluppo (ai-assistant, generated-passages): intero testo generato automaticamente durante lo sviluppo del progetto, come dimostrazione tecnica
+  Dichiarazione: "Dimostrazione tecnica: questo testo non è opera di una persona. È stato generato automaticamente durante lo sviluppo di Codex Humanus per provare il flusso completo dello strumento. Il certificato documenta il processo, non ne giudica l'origine."
+
+Questo rapporto descrive che cosa è stato verificato e che cosa no.
+Non è un giudizio sull'autore né sull'opera.
