@@ -353,3 +353,20 @@ test("dati reali: prova in attesa ottenuta dai calendari pubblici per la catena 
   assert.ok(uris.length >= 2);
   assert.ok(uris.every((u) => typeof u === "string" && u.startsWith("https://")));
 });
+
+test("dati reali: ancoraggio confermato su Bitcoin (v0-anchor-real.json)", () => {
+  const v = JSON.parse(readFileSync(new URL("../../../../spec/test-vectors/v0-anchor-real.json", import.meta.url), "utf8"));
+  const core = JSON.parse(readFileSync(new URL("../../../../spec/test-vectors/v0-core.json", import.meta.url), "utf8"));
+  const link = core.chain.steps.at(-1).link;
+  assert.deepEqual(v.anchor.link, hashLink(link), "l'ancoraggio riguarda l'ultimo anello dei vettori");
+  const header = parseBlockHeader(v.bitcoin.headerHex);
+  assert.equal(header.blockHash, v.bitcoin.blockHash);
+  assert.equal(bytesToHex(header.merkleRoot), v.bitcoin.merkleRootHex);
+  const [r] = verifyAnchors([v.anchor], { [v.bitcoin.height]: v.bitcoin.headerHex });
+  assert.equal(r!.status, v.expected.status, r!.note);
+  assert.equal(r!.blockHeight, v.expected.blockHeight);
+  assert.equal(r!.attestedTime, v.expected.attestedTime);
+  // Con un'altra intestazione la stessa prova non è valida.
+  const other = v.bitcoin.headerHex.slice(0, 72) + "00".repeat(32) + v.bitcoin.headerHex.slice(136);
+  assert.equal(verifyAnchors([v.anchor], { [v.bitcoin.height]: other })[0]!.status, "failed");
+});
