@@ -29,7 +29,7 @@ export function commitState(state: string, salt: Uint8Array): MultiDigest {
   return domainDigest(DomainTag.commit, data);
 }
 
-/** Verifica che stato e salt rivelati corrispondano a un impegno (§12.6). */
+/** Verifica che stato e salt rivelati corrispondano a un impegno (§12.7). */
 export function verifyCommitment(
   commitment: MultiDigest,
   state: string,

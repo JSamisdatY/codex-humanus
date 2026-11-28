@@ -10,12 +10,17 @@ Implementa le parti della [specifica](../../spec/human-origin-spec.md) che non d
 |---|---|---|
 | `normalize.ts` | §4 | Normalizzazione del testo: BOM iniziale, fine riga, NFC, UTF-8 |
 | `digest.ts` | §5 | Hash con separazione dei domini e digest multiplo SHA-256 + SHA3-256 |
-| `text.ts` | §12.3 | Hash del testo finale |
+| `text.ts` | §12.4 | Hash del testo finale |
 | `commitment.ts` | §6 | Impegni con salt sugli stati intermedi |
 | `jcs.ts` | §7.2 | Canonicalizzazione JSON secondo RFC 8785 |
 | `chain.ts` | §7 | Costruzione e verifica della catena di processo |
+| `encoding.ts` | §12.3 | Codifica multibase base64url dei valori binari |
+| `keys.ts` | §13.1 | Chiavi dell'autore (Ed25519 e SLH-DSA-SHA2-128s) e identificativo |
+| `proof.ts` | §13.2 | Prove di firma ibride |
+| `certificate.ts` | §12 | Costruzione, controllo della forma ed emissione del certificato |
+| `verify.ts` | §14 | Verifica del certificato, con rapporto passo per passo |
 
-Non ancora implementati: ancoraggi temporali, Profilo di Processo, certificato e firme.
+Non ancora implementati: ancoraggi temporali (§8), calcolo del Profilo di Processo (§9), controfirme dei testimoni (§13.4). Per questo un certificato emesso oggi non raggiunge ancora nessun livello verificato: senza ancoraggi manca un requisito anche di L0.
 
 ## Esempio
 
@@ -32,11 +37,39 @@ const { link, salt } = chain.append({
 });
 // `salt` è un segreto locale: va conservato sul dispositivo, non pubblicato.
 
-// Verifica:
+// Verifica della catena:
 const report = verifyChain(chain.links);
 report.valid;   // true
 report.issues;  // elenco di errori e avvisi, con codice e messaggio
 ```
+
+Emissione e verifica di un certificato:
+
+```ts
+import { describeProcess, generateAuthorKeys, issueCertificate, textDigest, verifyCertificate } from "@codex-humanus/core";
+
+const keys = generateAuthorKeys(); // le chiavi segrete restano sul dispositivo
+
+const certificate = issueCertificate(
+  {
+    validFrom: new Date().toISOString(),
+    work: { title: "Il mio saggio", language: "it", text: textDigest(testoFinale) },
+    process: describeProcess(chain.links, saltFinale),
+    profile: { activeHours: 12, sessions: 9 },
+    modes: ["keyboard"],
+    tools: [{ category: "spellcheck", name: "correttore", purpose: "refusi", extent: "suggestions" }],
+    claimedLevel: "L2",
+    declaration: "Dichiaro sotto la mia responsabilità che…",
+  },
+  keys,
+);
+
+const report = verifyCertificate(certificate, { text: testoFinale, chain: chain.links });
+report.steps;          // esito di ogni passo: ok, failed, not-checked, not-supported
+report.verifiedLevel;  // il livello effettivamente verificato, o null
+```
+
+Il rapporto descrive cosa è stato verificato e cosa no; non contiene mai giudizi sull'umanità dell'autore né punteggi.
 
 ## Sviluppo
 
@@ -56,7 +89,15 @@ npm run vectors
 
 ## Dipendenze
 
-Una sola dipendenza di esecuzione: [`@noble/hashes`](https://github.com/paulmillr/noble-hashes), implementazione verificata e senza dipendenze di SHA-256 e SHA3-256 che funziona allo stesso modo in Node, nei browser e in Obsidian.
+Tre dipendenze di esecuzione, della stessa famiglia di librerie crittografiche in puro JavaScript, che funzionano allo stesso modo in Node, nei browser e in Obsidian:
+
+- [`@noble/hashes`](https://github.com/paulmillr/noble-hashes): SHA-256 e SHA3-256;
+- [`@noble/curves`](https://github.com/paulmillr/noble-curves): Ed25519;
+- [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum): SLH-DSA.
+
+I test confrontano SHA-256, SHA3-256 ed Ed25519 con un'implementazione indipendente (`node:crypto`). Per SLH-DSA il confronto indipendente manca ancora.
+
+La firma SLH-DSA-SHA2-128s richiede circa 2 secondi: va bene per un certificato emesso una volta, non per firme frequenti.
 
 ## Licenza
 

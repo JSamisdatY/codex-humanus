@@ -16,6 +16,8 @@ export const DomainTag = {
   commit: "human-origin/v0/commit",
   events: "human-origin/v0/events",
   link: "human-origin/v0/link",
+  key: "human-origin/v0/key",
+  proof: "human-origin/v0/proof",
 } as const;
 
 export type DomainTag = (typeof DomainTag)[keyof typeof DomainTag];

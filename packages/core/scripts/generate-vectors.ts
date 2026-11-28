@@ -10,11 +10,13 @@
 
 import { writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname } from "node:path";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import {
-  ChainBuilder,
   DomainTag,
+  generateAuthorKeys,
+  issueCertificate,
+  keyIdFromPublicKeys,
+  proofMessage,
   canonicalize,
   commitState,
   domainDigest,
@@ -23,8 +25,10 @@ import {
   textDigest,
 } from "../src/index.js";
 import { utf8 } from "../src/normalize.js";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { TEST_CREATED, TEST_FINAL_TEXT, TEST_SEEDS, buildTestChain, testCertificateInput } from "../test/fixtures.js";
 
-const OUTPUT = new URL("../../../../spec/test-vectors/v0-core.json", import.meta.url);
+const OUTPUT_DIR = new URL("../../../../spec/test-vectors/", import.meta.url);
 
 /** Salt di prova: 32 byte prevedibili, da non usare mai in produzione. */
 const testSalt = (n: number) => bytesToHex(Uint8Array.from({ length: 32 }, (_, i) => (i + n) & 0xff));
@@ -75,31 +79,16 @@ const jcs = [
   { name: "stringhe con escape", value: ["virgolette \" e barra \\", "a capo\n", "controllo \u000f", "€ e accenti àèì"] },
 ].map(({ name, value }) => ({ name, value, canonical: canonicalize(value) }));
 
-const chainStates = [
-  "Il titolo",
-  "Il titolo\n\nUna prima frase.",
-  "Il titolo provvisorio\n\nUna prima frase, riscritta.\n\nUn secondo paragrafo.",
-];
-const builder = new ChainBuilder();
-const chainSteps = chainStates.map((state, i) => {
-  const eventLog = `registro eventi di prova ${i}`;
-  const appended = builder.append({
-    state,
-    eventLog: utf8(eventLog),
-    stats: { inserted: 10 * (i + 1), deleted: 2 * i, moved: i === 2 ? 1 : 0, pasted: 0, activeSeconds: 60 * (i + 1) },
-    declaredTime: `2026-11-28T1${i}:00:00Z`,
-    salt: hexToBytes(testSalt(10 + i)),
-  });
-  return {
-    state,
-    saltHex: bytesToHex(appended.salt),
-    eventLogUtf8: eventLog,
-    eventsDigest: eventsDigest(utf8(eventLog)),
-    link: appended.link,
-    canonicalLink: canonicalize(appended.link),
-    linkHash: appended.hash,
-  };
-});
+const { builder, steps } = buildTestChain();
+const chainSteps = steps.map((step) => ({
+  state: step.state,
+  saltHex: bytesToHex(step.salt),
+  eventLogUtf8: step.eventLog,
+  eventsDigest: eventsDigest(utf8(step.eventLog)),
+  link: step.link,
+  canonicalLink: canonicalize(step.link),
+  linkHash: step.hash,
+}));
 
 const vectors = {
   description:
@@ -120,7 +109,66 @@ const vectors = {
   chain: { steps: chainSteps, head: builder.head },
 };
 
-const path = fileURLToPath(OUTPUT);
-mkdirSync(dirname(path), { recursive: true });
-writeFileSync(path, JSON.stringify(vectors, null, 2) + "\n");
-console.log(`Scritto ${path}`);
+// --- Certificato e firme (§12, §13) ---
+
+const keys = generateAuthorKeys(TEST_SEEDS);
+const input = testCertificateInput();
+const certificate = issueCertificate(input, keys, { created: TEST_CREATED, deterministic: true });
+const { proof: proofs, ...document } = certificate;
+
+const certificateVectors = {
+  description:
+    "Vettori di test del certificato Human-Origin, versione 0 (bozza). Generati da packages/core/scripts/generate-vectors.ts. " +
+    "I semi delle chiavi sono fissi e valgono solo per i test. Le firme SLH-DSA usano la variante deterministica di FIPS 205.",
+  specVersion: "0.1",
+  sections: { keys: "§13.1", certificate: "§12", proofs: "§13.2", verification: "§14" },
+  keys: {
+    ed25519SeedHex: bytesToHex(TEST_SEEDS.ed25519),
+    slhDsaSeedHex: bytesToHex(TEST_SEEDS.slhDsa),
+    publicKeys: keys.publicKeys,
+    canonicalPublicKeys: canonicalize(keys.publicKeys),
+    keyId: keyIdFromPublicKeys(keys.publicKeys),
+    issuerId: keys.issuerId,
+  },
+  finalText: TEST_FINAL_TEXT,
+  chain: buildTestChain().builder.links,
+  proofs: proofs.map((proof) => {
+    const { proofValue: _value, ...config } = proof;
+    const message = proofMessage(document, config);
+    return {
+      cryptosuite: proof.cryptosuite,
+      messageLength: message.length,
+      messageSha256: bytesToHex(sha256(message)),
+      signatureLength: fromMultibaseLength(proof.proofValue),
+    };
+  }),
+  certificate,
+  expectedVerification: {
+    withTextAndChain: {
+      format: "ok",
+      signatures: "ok",
+      text: "ok",
+      chain: "ok",
+      finalState: "ok",
+      anchors: "failed",
+      anchorDistribution: "not-checked",
+      witnesses: "not-supported",
+      verifiedLevel: null,
+    },
+  },
+};
+
+function fromMultibaseLength(value: string): number {
+  return Math.floor(((value.length - 1) * 6) / 8);
+}
+
+const outputs: [string, unknown][] = [
+  ["v0-core.json", vectors],
+  ["v0-certificate.json", certificateVectors],
+];
+mkdirSync(fileURLToPath(OUTPUT_DIR), { recursive: true });
+for (const [name, data] of outputs) {
+  const path = fileURLToPath(new URL(name, OUTPUT_DIR));
+  writeFileSync(path, JSON.stringify(data, null, 2) + "\n");
+  console.log(`Scritto ${path}`);
+}

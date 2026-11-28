@@ -142,6 +142,22 @@
         "sha256": "d47158273932a61974c42d8b6d7deb07bc87da25c5130344ff6c4dc4cd37da2a",
         "sha3-256": "260fabc2566aea3681e7e2c448bc63e9a26f7de1459c11f73a4d8c9acffd600e"
       }
+    },
+    {
+      "tag": "human-origin/v0/key",
+      "dataUtf8": "dati di prova",
+      "digest": {
+        "sha256": "d7c47e1f65668bb605939ecb88db962bb0fbb109088ab5742116c6ff5488694e",
+        "sha3-256": "6a4679ece726861f3a055012f047f25b406653294affcfabf29b2bdff2122d3c"
+      }
+    },
+    {
+      "tag": "human-origin/v0/proof",
+      "dataUtf8": "dati di prova",
+      "digest": {
+        "sha256": "689856f58d4373faf51086ab2a64231a6aa5821ca00ebc1a9e3307196a336701",
+        "sha3-256": "9708befae94ce30d2d5d41a0dc8d4ce1ce12904d02022999ab3e1f83bc8dd609"
+      }
     }
   ],
   "commitments": [
