@@ -103,9 +103,12 @@ Gli stati intermedi e gli eventi restano sul dispositivo. Nel certificato compai
 
 Prima di qualsiasi hash o impegno, un testo DEVE essere normalizzato così:
 
-1. codifica **UTF-8**, senza BOM;
-2. forma di normalizzazione Unicode **NFC**;
-3. tutte le sequenze di fine riga (`CR LF`, `CR`) sostituite da `LF` (U+000A).
+1. se il testo inizia con un BOM (U+FEFF), il BOM iniziale viene rimosso; un U+FEFF in altre posizioni resta;
+2. tutte le sequenze di fine riga (`CR LF`, `CR`) sostituite da `LF` (U+000A); `CR LF` conta come una sola fine riga;
+3. forma di normalizzazione Unicode **NFC**;
+4. codifica **UTF-8**.
+
+Un testo che contiene surrogati UTF-16 isolati (o, in UTF-8, sequenze non valide) non è testo Unicode valido e DEVE essere rifiutato, non corretto.
 
 Il client NON DEVE applicare altre trasformazioni (rimozione di spazi, maiuscole, punteggiatura).
 
@@ -190,10 +193,15 @@ Un anello è un oggetto JSON:
 |---|---|
 | `seq` | Numero progressivo, a partire da 0 |
 | `prev` | Digest multiplo dell'anello precedente; `null` solo per `seq = 0` |
-| `declaredTime` | Ora dichiarata dal client (RFC 3339, UTC). **Indicativa**: vale solo se confermata da un ancoraggio |
+| `declaredTime` | Ora dichiarata dal client (RFC 3339, in UTC con suffisso `Z`). **Indicativa**: vale solo se confermata da un ancoraggio |
 | `state` | Impegno (§6) sullo stato del documento alla chiusura dell'anello |
 | `events` | Hash del registro locale degli eventi dell'anello, con etichetta `human-origin/v0/events` |
 | `stats` | Contatori aggregati dell'anello (caratteri inseriti, cancellati, spostati, incollati; secondi di attività) |
+
+Regole di forma:
+- un anello DEVE contenere esattamente i sei campi della tabella, e `stats` esattamente i cinque contatori dell'esempio (`inserted`, `deleted`, `moved`, `pasted`, `activeSeconds`); campi non previsti rendono l'anello non valido;
+- `seq` e tutti i contatori DEVONO essere interi non negativi rappresentabili esattamente in JSON (al massimo 2^53 − 1);
+- `declaredTime` DOVREBBE essere non decrescente lungo la catena. Un client conforme NON DEVE produrre date che tornano indietro; un verificatore che le trova lo segnala come **avviso**, non come errore, perché le date dichiarate non hanno valore probatorio.
 
 ### 7.2 Hash dell'anello
 
@@ -471,7 +479,17 @@ Il dispositivo dell'autore non è considerato affidabile: tutto ciò che il clie
 
 ## 18. Vettori di test
 
-Da definire. I vettori di test (testo di esempio, salt fissi, anelli, hash attesi, firme con chiavi di prova) saranno generati dall'implementazione di riferimento e pubblicati in `spec/test-vectors/`. **Nessun valore di questa bozza va usato come vettore di test.**
+I vettori di test sono in `spec/test-vectors/`:
+
+| File | Copre |
+|---|---|
+| `v0-core.json` | Normalizzazione (§4), separazione dei domini (§5.3), impegni (§6), JCS (§7.2), catena di processo (§7) |
+
+Sono generati dall'implementazione di riferimento (`packages/core`, comando `npm run vectors`) e controllati dai suoi test. Gli hash SHA-256 e SHA3-256 dell'implementazione sono confrontati con un'implementazione indipendente. I salt dei vettori sono fissi e valgono **solo per i test**.
+
+Restano da produrre i vettori per ancoraggi, certificato e firme.
+
+**Nessun valore degli esempi nel testo di questa bozza va usato come vettore di test.**
 
 ## 19. Questioni aperte
 

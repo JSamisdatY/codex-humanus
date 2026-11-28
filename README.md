@@ -2,7 +2,7 @@
 
 **Uno standard aperto per documentare e verificare, oggi e tra cinquant'anni, la genesi umana delle opere scritte.**
 
-> **Stato:** progetto in fase iniziale. Esistono la visione, l'analisi critica, una prima bozza della specifica e il threat model. **Non c'è ancora codice.**
+> **Stato:** progetto in fase iniziale. Esistono la visione, l'analisi critica, il threat model, una prima bozza della specifica e le prime parti della libreria di riferimento (normalizzazione, hash, impegni, catena di processo). **Niente è ancora pronto per l'uso reale.**
 
 ---
 
@@ -52,10 +52,12 @@ L'uso di strumenti di supporto (correttori, ricerca, traduzione di una citazione
 | [`docs/analisi-critica.md`](docs/analisi-critica.md) | Revisione critica del progetto: attacchi, alternative, longevità, aspetti legali |
 | [`docs/threat-model.md`](docs/threat-model.md) | Modello delle minacce: chi può attaccare il sistema, come, e con quali difese |
 | [`spec/human-origin-spec.md`](spec/human-origin-spec.md) | Bozza della specifica del protocollo (versione 0.1) |
+| [`spec/test-vectors/`](spec/test-vectors/) | Vettori di test per verificare qualsiasi implementazione |
+| [`packages/core/`](packages/core/) | Libreria di riferimento in TypeScript |
 
 ## Tabella di marcia
 
-1. **Fase 1 — Fondamenta aperte** *(in corso)*: specifica, threat model, poi libreria di riferimento in TypeScript, riga di comando, editor web dimostrativo e verificatore minimale.
+1. **Fase 1 — Fondamenta aperte** *(in corso)*: specifica e threat model (bozze pronte), libreria di riferimento in TypeScript (iniziata), poi riga di comando, editor web dimostrativo e verificatore minimale.
 2. **Fase 2 — Caso Zero:** piattaforma online semplice e certificazione della prima opera reale, il "Libro #001".
 3. **Fase 3 — Istituzioni:** validazione con i dipartimenti di Digital Humanities, editori e traduttori, biblioteche nazionali e progetti europei.
 
@@ -72,4 +74,4 @@ Il progetto è all'inizio e i commenti sulla specifica e sul threat model sono i
 
 ## In English
 
-**Codex Humanus** is an open, local-first protocol for documenting the human genesis of written works and keeping that record verifiable for decades. It does not claim to "prove humanity"; it produces **verifiable process evidence**: a time-anchored history of the writing process, signed by an author who takes responsibility for it, that makes forgery costly, slow and risky. The text and raw keystroke data never leave the author's device. The project is at an early stage: vision, critical review, threat model and a draft specification exist (in Italian); no code yet. Code is licensed under Apache 2.0; the specification and documentation under CC BY 4.0.
+**Codex Humanus** is an open, local-first protocol for documenting the human genesis of written works and keeping that record verifiable for decades. It does not claim to "prove humanity"; it produces **verifiable process evidence**: a time-anchored history of the writing process, signed by an author who takes responsibility for it, that makes forgery costly, slow and risky. The text and raw keystroke data never leave the author's device. The project is at an early stage: vision, critical review, threat model and a draft specification exist (in Italian), plus the first parts of the TypeScript reference library. Nothing is ready for real-world use yet. Code is licensed under Apache 2.0; the specification and documentation under CC BY 4.0.
