@@ -657,10 +657,11 @@ I vettori di test sono in `spec/test-vectors/`:
 |---|---|
 | `v0-core.json` | Normalizzazione (§4), separazione dei domini (§5.3), impegni (§6), JCS (§7.2), catena di processo (§7) |
 | `v0-certificate.json` | Chiavi e identificativo (§13.1), certificato (§12), prove Ed25519 e SLH-DSA deterministiche (§13.2) |
+| `v0-anchor-real.json` | Ancoraggio reale (§8.5): l'ultimo anello della catena di `v0-core.json`, confermato su Bitcoin nel blocco 977958, con l'intestazione del blocco |
 
 Sono generati dall'implementazione di riferimento (`packages/core`, comando `npm run vectors`) e controllati dai suoi test. Gli hash SHA-256 e SHA3-256 dell'implementazione sono confrontati con un'implementazione indipendente. I salt e i semi delle chiavi dei vettori sono fissi e valgono **solo per i test**.
 
-Per gli ancoraggi, i test della libreria usano prove e intestazioni di blocco sintetiche (valide solo per i test) e una prova reale "in attesa" ottenuta dai calendari pubblici per l'ultimo anello di `v0-core.json`. Il lettore del formato OpenTimestamps è stato confrontato con le prove di esempio del client di riferimento e con le intestazioni reali dei blocchi Bitcoin. Restano da produrre un vettore di ancoraggio confermato su Bitcoin e i vettori delle controfirme dei testimoni.
+Per gli ancoraggi, i test della libreria usano prove e intestazioni di blocco sintetiche (valide solo per i test) e il vettore reale `v0-anchor-real.json`. L'intestazione del blocco in quel vettore proviene da due servizi indipendenti che concordano; chi lo usa DOVREBBE confrontarla con una fonte propria, per esempio un nodo Bitcoin. Il lettore del formato OpenTimestamps è stato confrontato con le prove di esempio del client di riferimento e con le intestazioni reali dei blocchi Bitcoin. Restano da produrre i vettori delle controfirme dei testimoni.
 
 **Nessun valore degli esempi nel testo di questa bozza va usato come vettore di test.**
 
